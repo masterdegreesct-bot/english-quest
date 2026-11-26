@@ -168,7 +168,7 @@ footer a{color:var(--text-muted)}
    ========================================================= */
 var SUPABASE_URL = 'https://kvsuupakgxckidkemhir.supabase.co';
 var SUPABASE_ANON_KEY = 'sb_publishable_lYIDprd4iO2RzQkxDUYrzA_q_Rv3lrz'; // publishable key เท่านั้น ห้ามใส่ secret key
-var APP_VERSION = 'v.1.6';
+var APP_VERSION = 'v.1.7';
 /* ล็อกอินครู: พิมพ์ชื่อผู้ใช้ + รหัสผ่าน แล้วแปลงเป็นบัญชี Supabase
    ชื่อผู้ใช้ X → อีเมล teacherX@example.com · รหัสผ่าน Y → eq-Y-quest (Supabase ต้องการรหัสอย่างน้อย 6 ตัว) */
 function adminEmail(u) { u = String(u).trim(); return u.indexOf('@') >= 0 ? u : 'teacher' + u + '@example.com'; }
@@ -178,7 +178,7 @@ var PLAYER_COLORS = ['#12836B', '#F0653D', '#3B82C4', '#C97F0F'];
 var TIMER_SECONDS = 20;
 
 /* ===================== เนื้อหาเกม ===================== */
-/* ===== ชุด A (รอบที่ 1) ===== */
+/* ===== ชุด A ===== */
 var SET_A_VOCAB = [
   { word: 'environment', pos: '(n.)', ex: 'We must protect the environment.', opts: ['สิ่งประดิษฐ์', 'สิ่งแวดล้อม', 'การเดินทาง', 'รัฐบาล'], a: 1 },
   { word: 'reduce', pos: '(v.)', ex: 'We should reduce plastic bags.', opts: ['เพิ่ม', 'ซ่อมแซม', 'ลด', 'ขาย'], a: 2 },
@@ -203,7 +203,7 @@ var SET_A_DIAL = [
   { scene: 'ชวนเพื่อน · Making plans', speaker: 'Friend', line: 'Would you like to go to the cinema on Saturday?', opts: ['Sounds great! What time shall we meet?', 'Yes, I would like the cinema.', 'My sister is taller than me.'], a: 0, note: 'ตอบรับคำชวนด้วย Sounds great! / I’d love to. แล้วนัดเวลาด้วย What time shall we meet?' },
   { scene: 'ที่โรงเรียน · At school', speaker: 'Teacher', line: 'Why were you late for school today?', opts: ['Because I am late.', 'I’m sorry. I missed the bus this morning.', 'If it rains, I will stay at home.'], a: 1, note: 'ขอโทษด้วย I’m sorry. แล้วบอกเหตุผลด้วย Past Simple (missed)' }
 ];
-/* ===== ชุด B (รอบที่ 2) — คนละชุดกับรอบแรกทุกข้อ ===== */
+/* ===== ชุด B ===== */
 var SET_B_VOCAB = [
   { word: 'community', pos: '(n.)', ex: 'Our community has a new park.', opts: ['ชุมชน', 'ครอบครัว', 'โรงพยาบาล', 'ประเพณี'], a: 0 },
   { word: 'protect', pos: '(v.)', ex: 'We should protect wild animals.', opts: ['ทำลาย', 'ปกป้อง', 'เลี้ยง', 'ล่า'], a: 1 },
@@ -228,13 +228,93 @@ var SET_B_DIAL = [
   { scene: 'ให้คำแนะนำ · Giving advice', speaker: 'Friend', line: 'I feel very tired these days.', opts: ['You should go to bed early.', 'Congratulations!', 'I’m looking for a jacket.'], a: 0, note: 'ให้คำแนะนำด้วย You should + V1' },
   { scene: 'แสดงความยินดี · Congratulating', speaker: 'Friend', line: 'I won first prize in the English contest!', opts: ['That’s too bad.', 'Congratulations! You did a great job.', 'Yes, please.'], a: 1, note: 'แสดงความยินดีด้วย Congratulations! / Well done! / You did a great job.' }
 ];
+/* ===== ชุด C ===== */
+var SET_C_VOCAB = [
+  { word: 'neighbor', pos: '(n.)', ex: 'My neighbor helps me water the plants.', opts: ['เพื่อนบ้าน', 'ญาติ', 'เจ้านาย', 'ลูกค้า'], a: 0 },
+  { word: 'disappointed', pos: '(adj.)', ex: 'I was disappointed because the concert was cancelled.', opts: ['ภูมิใจ', 'ผิดหวัง', 'ประหลาดใจ', 'เบื่อ'], a: 1 },
+  { word: 'traffic', pos: '(n.)', ex: 'There is a lot of traffic in the morning.', opts: ['อากาศ', 'ถนน', 'การจราจร', 'รถไฟ'], a: 2 },
+  { word: 'save', pos: '(v.)', ex: 'We should save water and electricity.', opts: ['ใช้', 'ซื้อ', 'ทิ้ง', 'ประหยัด'], a: 3 },
+  { word: 'healthy', pos: '(adj.)', ex: 'Fruit and vegetables keep you healthy.', opts: ['มีสุขภาพดี', 'ป่วย', 'อ้วน', 'เหนื่อย'], a: 0 },
+  { word: 'celebrate', pos: '(v.)', ex: 'We celebrate Songkran in April.', opts: ['ทำงาน', 'เฉลิมฉลอง', 'เดินทาง', 'ทำความสะอาด'], a: 1 },
+  { word: 'dangerous', pos: '(adj.)', ex: 'It is dangerous to swim in the river alone.', opts: ['ปลอดภัย', 'สนุก', 'อันตราย', 'ง่าย'], a: 2 },
+  { word: 'decide', pos: '(v.)', ex: 'I can’t decide what to eat.', opts: ['ลืม', 'ทำอาหาร', 'ชิม', 'ตัดสินใจ'], a: 3 }
+];
+var SET_C_SENT = [
+  { words: ['I', 'was watching', 'TV', 'when', 'she called'], perm: [2, 4, 0, 3, 1], th: 'ฉันกำลังดูทีวีอยู่ตอนที่เธอโทรมา', tag: 'Past Continuous', rule: 'was/were + V-ing ใช้กับเหตุการณ์ที่กำลังเกิดในอดีต' },
+  { words: ['This temple', 'was', 'built', 'in', '1782'], perm: [3, 2, 4, 0, 1], th: 'วัดนี้ถูกสร้างขึ้นในปี 1782', tag: 'Passive Voice (Past)', rule: 'was/were + V3' },
+  { words: ['You', 'should', 'drink', 'more', 'water'], perm: [3, 0, 4, 2, 1], th: 'คุณควรดื่มน้ำให้มากขึ้น', tag: 'Modal: should', rule: 'should + V1 ใช้ให้คำแนะนำ' },
+  { words: ['My bag', 'is', 'as heavy', 'as', 'yours'], perm: [2, 4, 1, 0, 3], th: 'กระเป๋าของฉันหนักเท่ากับของเธอ', tag: 'Comparison: as … as', rule: 'as + adj + as = …เท่ากับ…' },
+  { words: ['I', 'enjoy', 'reading', 'comic books', 'on weekends'], perm: [3, 1, 4, 2, 0], th: 'ฉันชอบอ่านการ์ตูนในวันหยุดสุดสัปดาห์', tag: 'Gerund (V-ing)', rule: 'enjoy / finish / like + V-ing' }
+];
+var SET_C_DIAL = [
+  { scene: 'ที่โรงแรม · At a hotel', speaker: 'Receptionist', line: 'Good afternoon. Do you have a reservation?', opts: ['Yes, I booked a room under the name Somchai.', 'No, I don’t like hotels.', 'It’s on the second floor.'], a: 0, note: 'แจ้งการจองด้วย I booked a room under the name …' },
+  { scene: 'ของหาย · Lost and found', speaker: 'Staff', line: 'Hello. What did you lose?', opts: ['I lost it yesterday.', 'I lost my black wallet near the bus stop.', 'Yes, I did.'], a: 1, note: 'บอกของที่หายด้วย I lost my … แล้วบอกสถานที่' },
+  { scene: 'ถามสภาพอากาศ · The weather', speaker: 'Friend', line: 'What’s the weather like in Chiang Mai today?', opts: ['I like Chiang Mai.', 'It’s 700 kilometers from here.', 'It’s cool and cloudy. You should bring a jacket.'], a: 2, note: 'บอกสภาพอากาศด้วย It’s + adj (hot / cool / rainy)' },
+  { scene: 'ขอความช่วยเหลือ · Asking for help', speaker: 'Classmate', line: 'Could you help me with my homework?', opts: ['Sure. Which subject is it?', 'No, I am homework.', 'I did it last year.'], a: 0, note: 'ตอบรับคำขอด้วย Sure. / Of course. / No problem.' },
+  { scene: 'ขอโทษ · Apologizing', speaker: 'Friend', line: 'Oh no! You broke my pencil case!', opts: ['Thank you very much.', 'I’m so sorry. I’ll buy you a new one.', 'You’re welcome.'], a: 1, note: 'ขอโทษและเสนอแก้ไขด้วย I’m so sorry. I’ll …' }
+];
+/* ===== ชุด D ===== */
+var SET_D_VOCAB = [
+  { word: 'opportunity', pos: '(n.)', ex: 'This trip is a great opportunity to practice English.', opts: ['โอกาส', 'ปัญหา', 'ความทรงจำ', 'กฎระเบียบ'], a: 0 },
+  { word: 'nervous', pos: '(adj.)', ex: 'I feel nervous before the exam.', opts: ['มีความสุข', 'ประหม่า', 'ง่วงนอน', 'หิว'], a: 1 },
+  { word: 'harvest', pos: '(n.)', ex: 'Farmers are busy during the rice harvest.', opts: ['การปลูก', 'การขาย', 'การเก็บเกี่ยว', 'การรดน้ำ'], a: 2 },
+  { word: 'explain', pos: '(v.)', ex: 'Can you explain this word to me?', opts: ['เขียน', 'ลบ', 'จำ', 'อธิบาย'], a: 3 },
+  { word: 'recycle', pos: '(v.)', ex: 'We recycle plastic bottles at school.', opts: ['นำกลับมาใช้ใหม่', 'เผา', 'ฝัง', 'ซื้อ'], a: 0 },
+  { word: 'polite', pos: '(adj.)', ex: 'Students should be polite to their teachers.', opts: ['หยาบคาย', 'สุภาพ', 'ขี้อาย', 'ตลก'], a: 1 },
+  { word: 'destination', pos: '(n.)', ex: 'Phuket is a popular tourist destination.', opts: ['ตั๋ว', 'สนามบิน', 'จุดหมายปลายทาง', 'กระเป๋าเดินทาง'], a: 2 },
+  { word: 'prepare', pos: '(v.)', ex: 'My mom prepares breakfast every morning.', opts: ['กิน', 'ล้าง', 'ซื้อ', 'เตรียม'], a: 3 }
+];
+var SET_D_SENT = [
+  { words: ['We', 'are going to', 'visit', 'our grandparents', 'next week'], perm: [2, 4, 0, 3, 1], th: 'พวกเราจะไปเยี่ยมปู่ย่าสัปดาห์หน้า', tag: 'Future: be going to', rule: 'am/is/are going to + V1 ใช้กับสิ่งที่วางแผนไว้' },
+  { words: ['He', 'has studied', 'English', 'for', 'five years'], perm: [3, 2, 4, 0, 1], th: 'เขาเรียนภาษาอังกฤษมาห้าปีแล้ว', tag: 'Present Perfect (for)', rule: 'has/have + V3 + for + ระยะเวลา' },
+  { words: ['The box', 'is', 'too heavy', 'to', 'carry'], perm: [3, 0, 4, 2, 1], th: 'กล่องใบนี้หนักเกินกว่าจะยกไหว', tag: 'too + adj + to', rule: 'too + adj + to + V1 = …เกินกว่าจะ…' },
+  { words: ['Plastic bottles', 'can', 'be', 'recycled', 'easily'], perm: [2, 4, 1, 0, 3], th: 'ขวดพลาสติกนำกลับมาใช้ใหม่ได้ง่าย', tag: 'Passive with can', rule: 'can + be + V3' },
+  { words: ['This is', 'the school', 'where', 'my father', 'studied'], perm: [3, 1, 4, 2, 0], th: 'นี่คือโรงเรียนที่พ่อของฉันเคยเรียน', tag: 'Relative Clause (where)', rule: 'where ใช้ขยายคำนามที่เป็นสถานที่' }
+];
+var SET_D_DIAL = [
+  { scene: 'ไปรษณีย์ · At the post office', speaker: 'Clerk', line: 'How would you like to send this package?', opts: ['By airmail, please. How long will it take?', 'I’d like fried rice, please.', 'It’s my birthday today.'], a: 0, note: 'บอกวิธีส่งแล้วถามเวลาด้วย How long will it take?' },
+  { scene: 'ชวนกันทำกิจกรรม · Making suggestions', speaker: 'Friend', line: 'We have a free afternoon. What should we do?', opts: ['I did it yesterday.', 'Why don’t we go to the museum?', 'It’s twenty baht.'], a: 1, note: 'เสนอแนะด้วย Why don’t we …? / Let’s …' },
+  { scene: 'ปฏิเสธคำชวน · Saying no politely', speaker: 'Friend', line: 'Do you want to play football after school?', opts: ['Yes, I play football yesterday.', 'Football is a ball.', 'I’d love to, but I have to help my mom.'], a: 2, note: 'ปฏิเสธอย่างสุภาพด้วย I’d love to, but …' },
+  { scene: 'แจ้งปัญหาในร้านอาหาร · Making a complaint', speaker: 'Waiter', line: 'Is everything OK with your meal?', opts: ['Actually, my soup is a bit cold.', 'I’m from Thailand.', 'See you tomorrow.'], a: 0, note: 'แจ้งปัญหาอย่างสุภาพด้วย Actually, … is a bit …' },
+  { scene: 'เล่าเรื่องวันหยุด · Talking about the weekend', speaker: 'Friend', line: 'What did you do last weekend?', opts: ['I will go to the beach.', 'I went to the night market with my family.', 'I go to school every day.'], a: 1, note: 'เล่าเรื่องที่ผ่านมาแล้วด้วย Past Simple (went)' }
+];
+/* ===== ชุด E ===== */
+var SET_E_VOCAB = [
+  { word: 'temperature', pos: '(n.)', ex: 'The temperature is very high in April.', opts: ['อุณหภูมิ', 'ความชื้น', 'ลม', 'ฝน'], a: 0 },
+  { word: 'generous', pos: '(adj.)', ex: 'My aunt is generous. She often shares food with her neighbors.', opts: ['ขี้เหนียว', 'มีน้ำใจ', 'เกียจคร้าน', 'ขี้โมโห'], a: 1 },
+  { word: 'equipment', pos: '(n.)', ex: 'We need sports equipment for the match.', opts: ['เครื่องแบบ', 'รางวัล', 'อุปกรณ์', 'สนาม'], a: 2 },
+  { word: 'arrive', pos: '(v.)', ex: 'The train will arrive at 9 a.m.', opts: ['ออกเดินทาง', 'รอ', 'ยกเลิก', 'มาถึง'], a: 3 },
+  { word: 'ancient', pos: '(adj.)', ex: 'Sukhothai has many ancient temples.', opts: ['โบราณ', 'ทันสมัย', 'ใหญ่โต', 'สวยงาม'], a: 0 },
+  { word: 'support', pos: '(v.)', ex: 'My parents always support me.', opts: ['ห้าม', 'สนับสนุน', 'ตำหนิ', 'ลืม'], a: 1 },
+  { word: 'flood', pos: '(n.)', ex: 'The flood damaged many houses.', opts: ['ภัยแล้ง', 'ไฟไหม้', 'น้ำท่วม', 'แผ่นดินไหว'], a: 2 },
+  { word: 'confident', pos: '(adj.)', ex: 'She feels confident when she speaks English.', opts: ['กลัว', 'เศร้า', 'เหงา', 'มั่นใจ'], a: 3 }
+];
+var SET_E_SENT = [
+  { words: ['I', 'used to', 'live', 'in', 'Chiang Rai'], perm: [2, 4, 0, 3, 1], th: 'ฉันเคยอาศัยอยู่ที่เชียงราย', tag: 'used to', rule: 'used to + V1 = เคย… (ในอดีต แต่ตอนนี้ไม่แล้ว)' },
+  { words: ['They', 'are playing', 'badminton', 'in', 'the gym'], perm: [3, 2, 4, 0, 1], th: 'พวกเขากำลังเล่นแบดมินตันอยู่ในโรงยิม', tag: 'Present Continuous', rule: 'am/is/are + V-ing ใช้กับสิ่งที่กำลังเกิดขึ้น' },
+  { words: ['If', 'I had', 'a lot of money,', 'I would', 'travel around the world'], perm: [3, 0, 4, 2, 1], th: 'ถ้าฉันมีเงินมาก ฉันจะเดินทางรอบโลก', tag: 'If-clause type 2', rule: 'If + Past Simple, would + V1 (สมมติ)' },
+  { words: ['She', 'went', 'to the market', 'to buy', 'some fruit'], perm: [2, 4, 1, 0, 3], th: 'เธอไปตลาดเพื่อซื้อผลไม้', tag: 'to + V1 (เพื่อ…)', rule: 'to + V1 บอกจุดประสงค์' },
+  { words: ['The dog', 'that', 'lives next door', 'is', 'very friendly'], perm: [3, 1, 4, 2, 0], th: 'สุนัขที่อยู่บ้านข้าง ๆ เป็นมิตรมาก', tag: 'Relative Clause (that)', rule: 'that ใช้ขยายได้ทั้งคน สัตว์ และสิ่งของ' }
+];
+var SET_E_DIAL = [
+  { scene: 'ซื้อผลไม้ที่ตลาด · At the market', speaker: 'Vendor', line: 'Hello! What would you like?', opts: ['Two mangoes, please. How much are they?', 'I’m fine, thanks.', 'I used to live in Chiang Rai.'], a: 0, note: 'ซื้อของด้วย …, please. แล้วถามราคาด้วย How much are they?' },
+  { scene: 'สถานีรถไฟ · At the train station', speaker: 'Tourist', line: 'Excuse me. What time does the next train leave?', opts: ['It leaves from platform two.', 'It leaves at 10:30.', 'I take the train.'], a: 1, note: 'บอกเวลาด้วย It leaves at … (ระวังสับสนกับคำตอบที่บอกสถานที่)' },
+  { scene: 'ร้านกาแฟ · At a café', speaker: 'Barista', line: 'Would you like it hot or iced?', opts: ['Yes, please.', 'I’m hot today.', 'Iced, please. Less sugar.'], a: 2, note: 'เลือกแล้วบอกความต้องการเพิ่มเติมด้วย …, please. Less sugar.' },
+  { scene: 'เพื่อนใหม่ · Meeting a new classmate', speaker: 'New student', line: 'Hi, I’m Mark. I’m new here.', opts: ['Nice to meet you, Mark. I’m Ploy. Welcome to our class.', 'Goodbye, Mark.', 'Yes, it is new.'], a: 0, note: 'ทักทายคนใหม่ด้วย Nice to meet you. / Welcome to …' },
+  { scene: 'ร้านซ่อมโทรศัพท์ · At a phone shop', speaker: 'Shop assistant', line: 'What’s wrong with your phone?', opts: ['It’s a new phone.', 'The screen doesn’t work, and the battery runs out quickly.', 'I bought it last month.'], a: 1, note: 'อธิบายปัญหาด้วย … doesn’t work / … runs out quickly' }
+];
+/* ข้อสอบ 5 ชุด สุ่มให้ทุกรอบ รอบที่ 2 ไม่ซ้ำชุดที่เคยเล่น */
 var SETS = [
   { name: 'ชุด A', vocab: SET_A_VOCAB, sent: SET_A_SENT, dial: SET_A_DIAL },
-  { name: 'ชุด B', vocab: SET_B_VOCAB, sent: SET_B_SENT, dial: SET_B_DIAL }
+  { name: 'ชุด B', vocab: SET_B_VOCAB, sent: SET_B_SENT, dial: SET_B_DIAL },
+  { name: 'ชุด C', vocab: SET_C_VOCAB, sent: SET_C_SENT, dial: SET_C_DIAL },
+  { name: 'ชุด D', vocab: SET_D_VOCAB, sent: SET_D_SENT, dial: SET_D_DIAL },
+  { name: 'ชุด E', vocab: SET_E_VOCAB, sent: SET_E_SENT, dial: SET_E_DIAL }
 ];
+var SET_LETTERS = ['A', 'B', 'C', 'D', 'E'];
 var MAX_ROUNDS = 2;
 var VOCAB = SET_A_VOCAB, SENT = SET_A_SENT, DIAL = SET_A_DIAL;
-function useSet(round) { var s = SETS[Math.max(0, Math.min(SETS.length - 1, round - 1))]; VOCAB = s.vocab; SENT = s.sent; DIAL = s.dial; }
+function useSet(setNo) { var s = SETS[Math.max(0, Math.min(SETS.length - 1, setNo - 1))]; VOCAB = s.vocab; SENT = s.sent; DIAL = s.dial; }
 var MAX_SCORE = VOCAB.length * 10 + SENT.length * 15 + DIAL.length * 10; // 205
 var INTROS = {
   'intro-warmup': { phase: 'ช่วงที่ 1 · Warm-up', title: 'Vocab Blitz — ทบทวนคำศัพท์', goal: 'อุ่นเครื่องด้วยคำศัพท์ที่จะใช้ในบทสนทนาวันนี้ 8 คำ ตอบให้ทันเวลา', rules: ['เล่นเป็นทีม: ช่วยกันคิดได้ แต่ผลัดกันเป็นคนพูดคำตอบ ดูชื่อที่แถบ “คนพูดคำตอบ” · คะแนนเป็นของทั้งทีม', 'มีเวลาข้อละ ' + TIMER_SECONDS + ' วินาที ตอบถูกได้ 10 คะแนน หมดเวลาถือว่าข้าม', 'ดูประโยคตัวอย่างเป็นคำใบ้'], next: 'warmup' },
@@ -264,13 +344,13 @@ DIAL.forEach(function () { QVALUES.push(10); });
 /* ===================== Game state ===================== */
 function blankForm() { return { count: 1, class_room: '', players: [0, 1, 2, 3].map(function () { return { first_name: '', last_name: '', student_no: '' }; }) }; }
 function freshGame(group) {
-  useSet(group ? group.round : 1);
+  useSet(group ? group.set : 1);
   var n = group ? group.players.length : 0;
   var players = group ? group.players.map(function (p, i) {
     var max = MAX_SCORE; /* คะแนนทีม: ทุกคนคะแนนเต็มเท่ากัน */
     return { first_name: p.first_name, last_name: p.last_name, student_no: p.student_no, score: 0, max: max, stats: { v: 0, s: 0, d: 0, sp: 0 }, rating: 0 };
   }) : [];
-  return { screen: group ? 'intro-warmup' : 'register', class_room: group ? group.class_room : '', round: group ? group.round : 1, players: players, checking: false, turn: 0, startedAt: Date.now(),
+  return { screen: group ? 'intro-warmup' : 'register', class_room: group ? group.class_room : '', round: group ? group.round : 1, set: group ? group.set : 1, players: players, checking: false, turn: 0, startedAt: Date.now(),
     vIdx: 0, vPicked: null, timeLeft: TIMER_SECONDS, sIdx: 0, built: [], sResult: null, sTries: 0,
     dIdx: 0, dPicked: null, spoke: false, sending: false, sendError: '', savedOk: false, formError: '' };
 }
@@ -300,7 +380,7 @@ function renderHeader() {
     return '<span class="step' + (i === phase ? ' on' : i < phase ? ' done' : '') + '">' + l + '</span>';
   }).join('');
   var who = 'เกมฝึกสื่อสารภาษาอังกฤษ ม.3';
-  if (!admin && S.players.length) who = S.class_room + ' · รอบที่ ' + S.round + ' · ' + (S.players.length === 1 ? fullName(S.players[0]) + ' เลขที่ ' + S.players[0].student_no : 'ผู้เล่น ' + S.players.length + ' คน');
+  if (!admin && S.players.length) who = S.class_room + ' · ข้อสอบ' + SETS[S.set - 1].name + ' · ' + (S.players.length === 1 ? fullName(S.players[0]) + ' เลขที่ ' + S.players[0].student_no : 'ผู้เล่น ' + S.players.length + ' คน');
   $('who').textContent = who;
   $('ver').textContent = 'English Quest ' + APP_VERSION;
 }
@@ -320,7 +400,7 @@ function viewRegister() {
   var h = '<section class="card lg stack" style="gap:14px">' +
     '<span class="pill accent" style="align-self:flex-start">Game-Based Learning × Active Learning</span>' +
     '<h1 style="font-size:clamp(28px,6vw,40px)">ภารกิจพิชิตภาษาอังกฤษ</h1>' +
-    '<p class="sec" style="margin:0;font-size:17px;line-height:1.7">ฝึกคำศัพท์ เรียงประโยค และสนทนาในสถานการณ์จริง 3 ช่วง เล่นคนเดียวหรือเป็นทีม 2–4 คน (ช่วยกันตอบ ทุกคนในทีมได้คะแนนเท่ากัน) รู้ผลทันทีทุกข้อ เล่นจบแล้วคะแนนของทุกคนจะส่งถึงครูอัตโนมัติ · เล่นได้สูงสุดคนละ ' + MAX_ROUNDS + ' รอบ (จะเล่นรอบเดียวก็ได้) ครูจะเห็นคะแนนรอบที่ดีที่สุด</p></section>' +
+    '<p class="sec" style="margin:0;font-size:17px;line-height:1.7">ฝึกคำศัพท์ เรียงประโยค และสนทนาในสถานการณ์จริง 3 ช่วง เล่นคนเดียวหรือเป็นทีม 2–4 คน (ช่วยกันตอบ ทุกคนในทีมได้คะแนนเท่ากัน) รู้ผลทันทีทุกข้อ เล่นจบแล้วคะแนนของทุกคนจะส่งถึงครูอัตโนมัติ · สุ่มข้อสอบจาก ' + SETS.length + ' ชุด · เล่นได้สูงสุดคนละ ' + MAX_ROUNDS + ' รอบ (จะเล่นรอบเดียวก็ได้) รอบที่ 2 ได้ชุดใหม่ไม่ซ้ำ ครูจะเห็นคะแนนรอบที่ดีที่สุด</p></section>' +
     (configured ? '' : '<div class="banner">ยังไม่ได้ตั้งค่าฐานข้อมูล (Supabase) — เล่นได้ แต่คะแนนจะยังไม่ถูกบันทึก</div>') +
     '<form class="card stack" id="regForm" novalidate style="gap:18px">' +
     '<h2 style="font-size:20px">กรอกข้อมูลก่อนเริ่มเกม</h2>' +
@@ -349,7 +429,7 @@ function viewIntro() {
   var order = S.players.length > 1 ? '<div class="stack" style="gap:8px"><b style="font-family:var(--font-display)">ลำดับคนพูดคำตอบ</b><div class="chips">' +
     S.players.map(function (p, i) { return '<span class="chip' + (i === curIdx() ? ' on' : '') + '"><span class="dot" style="background:' + PLAYER_COLORS[i] + '"></span>' + (i + 1) + '. ' + esc(p.first_name) + '</span>'; }).join('') +
     '</div><span class="muted" style="font-size:14px">ข้อแรกของช่วงนี้ ' + esc(fullName(cur())) + ' เป็นคนพูดคำตอบ · ทั้งทีมช่วยกันคิดได้ คะแนนเป็นของทุกคน</span></div>' : '';
-  return '<section class="card lg stack" style="gap:16px"><div class="row" style="gap:8px"><span class="kicker">' + esc(it.phase) + '</span><span class="pill ' + (S.round === 1 ? 'brand' : 'accent') + '">รอบที่ ' + S.round + ' · ' + SETS[S.round - 1].name + '</span></div>' +
+  return '<section class="card lg stack" style="gap:16px"><div class="row" style="gap:8px"><span class="kicker">' + esc(it.phase) + '</span><span class="pill brand">ข้อสอบ' + SETS[S.set - 1].name + '</span></div>' +
     '<h2 style="font-size:clamp(24px,5vw,32px)">' + esc(it.title) + '</h2><p class="sec" style="margin:0;font-size:17px;line-height:1.7">' + esc(it.goal) + '</p>' +
     '<div style="background:var(--surface-brand);border-radius:12px;padding:16px 18px" class="stack"><b style="font-family:var(--font-display);color:var(--teal-700)">กติกา</b>' +
     it.rules.map(function (r) { return '<div style="display:flex;gap:10px">' + ICON_OK + '<span>' + esc(r) + '</span></div>'; }).join('') + '</div>' + order +
@@ -515,12 +595,13 @@ var ACT = {
     var rows = S.players.map(function (p) {
       return { first_name: p.first_name, last_name: p.last_name, student_no: p.student_no, class_room: S.class_room,
         vocab_correct: p.stats.v, sentence_correct: p.stats.s, dialog_correct: p.stats.d, spoke_count: p.stats.sp,
-        total_score: p.score, max_score: p.max, group_size: S.players.length, round_no: S.round, rating: p.rating, duration_sec: dur };
+        total_score: p.score, max_score: p.max, group_size: S.players.length, round_no: S.round || 1, set_no: S.set, rating: p.rating, duration_sec: dur };
     });
     if (!sb) { S.players.forEach(function (p) { demoBump(S.class_room, p.student_no); }); setS({ screen: 'done', savedOk: false }); return; }
     setS({ sending: true, sendError: '' });
     sb.from('eq_scores').insert(rows).then(function (res) {
-      if (res.error && /EQ_LIMIT/.test(res.error.message || '')) setS({ sending: false, sendError: 'ส่งไม่ได้: ' + res.error.message.replace(/^.*EQ_LIMIT:\s*/, '') + ' (เล่นได้คนละ ' + MAX_ROUNDS + ' รอบ) แจ้งครูหากข้อมูลไม่ถูกต้อง' });
+      if (res.error && /EQ_SAMESET/.test(res.error.message || '')) setS({ sending: false, sendError: 'ส่งไม่ได้: ' + res.error.message.replace(/^.*EQ_SAMESET:\s*/, '') + ' แจ้งครูเพื่อตรวจสอบ' });
+      else if (res.error && /EQ_LIMIT/.test(res.error.message || '')) setS({ sending: false, sendError: 'ส่งไม่ได้: ' + res.error.message.replace(/^.*EQ_LIMIT:\s*/, '') + ' (เล่นได้คนละ ' + MAX_ROUNDS + ' รอบ) แจ้งครูหากข้อมูลไม่ถูกต้อง' });
       else if (res.error) setS({ sending: false, sendError: 'ส่งคะแนนไม่สำเร็จ ลองกดอีกครั้ง (' + res.error.message + ')' });
       else setS({ sending: false, screen: 'done', savedOk: true });
     }, function () { setS({ sending: false, sendError: 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองกดอีกครั้ง' }); });
@@ -575,24 +656,31 @@ function submitRegister() {
 function demoKey(cls, no) { return cls + '#' + no; }
 function demoCounts() { try { return JSON.parse(localStorage.getItem('eq_demo_rounds') || '{}'); } catch (e) { return {}; } }
 function demoBump(cls, no) { var m = demoCounts(); m[demoKey(cls, no)] = (m[demoKey(cls, no)] || 0) + 1; try { localStorage.setItem('eq_demo_rounds', JSON.stringify(m)); } catch (e) {} }
+/* คืนค่า { เลขที่: { attempts: จำนวนรอบ, sets: [ชุดที่เคยเล่น] } } */
 function fetchAttempts(cls, nos) {
-  if (!sb) { var m = demoCounts(), out = {}; nos.forEach(function (n) { out[n] = m[demoKey(cls, n)] || 0; }); return Promise.resolve(out); }
-  return sb.rpc('eq_attempts', { p_class: cls, p_nos: nos }).then(function (res) {
+  if (!sb) { var m = demoCounts(), out = {}; nos.forEach(function (n) { out[n] = { attempts: m[demoKey(cls, n)] || 0, sets: [] }; }); return Promise.resolve(out); }
+  return sb.rpc('eq_attempts2', { p_class: cls, p_nos: nos }).then(function (res) {
     if (res.error) throw res.error;
-    var out = {}; nos.forEach(function (n) { out[n] = 0; });
-    (res.data || []).forEach(function (r) { out[r.student_no] = r.attempts; });
+    var out = {}; nos.forEach(function (n) { out[n] = { attempts: 0, sets: [] }; });
+    (res.data || []).forEach(function (r) { out[r.student_no] = { attempts: r.attempts || 0, sets: r.used_sets || [] }; });
     return out;
   });
+}
+function pickSet(used) {
+  var free = []; for (var i = 1; i <= SETS.length; i++) if (used.indexOf(i) < 0) free.push(i);
+  if (!free.length) for (var j = 1; j <= SETS.length; j++) free.push(j);
+  return free[Math.floor(Math.random() * free.length)];
 }
 function startGroup(cls, players) {
   setS({ checking: true, formError: '' });
   fetchAttempts(cls, players.map(function (p) { return p.student_no; })).then(function (att) {
-    var done = players.filter(function (p) { return att[p.student_no] >= MAX_ROUNDS; });
+    var done = players.filter(function (p) { return att[p.student_no].attempts >= MAX_ROUNDS; });
     if (done.length) { setS({ checking: false, formError: done.map(function (p) { return 'เลขที่ ' + p.student_no + ' (' + p.first_name + ')'; }).join(', ') + ' เล่นครบ ' + MAX_ROUNDS + ' รอบแล้ว' + (players.length > 1 ? ' กรุณาเปลี่ยนผู้เล่น' : '') }); return; }
-    var rounds = players.map(function (p) { return att[p.student_no] + 1; });
-    var same = rounds.every(function (r) { return r === rounds[0]; });
-    if (!same) { setS({ checking: false, formError: 'ผู้เล่นในกลุ่มต้องอยู่รอบเดียวกัน: ' + players.map(function (p, i) { return p.first_name + ' รอบที่ ' + rounds[i]; }).join(', ') }); return; }
-    S = freshGame({ class_room: cls, players: players, round: rounds[0] }); render(); window.scrollTo(0, 0);
+    var used = [];
+    players.forEach(function (p) { att[p.student_no].sets.forEach(function (x) { if (used.indexOf(x) < 0) used.push(x); }); });
+    var rounds = players.map(function (p) { return att[p.student_no].attempts + 1; });
+    var round = rounds.every(function (r) { return r === rounds[0]; }) ? rounds[0] : Math.max.apply(null, rounds);
+    S = freshGame({ class_room: cls, players: players, round: round, set: pickSet(used) }); render(); window.scrollTo(0, 0);
   }, function (e) {
     setS({ checking: false, formError: 'ตรวจสอบจำนวนรอบไม่ได้ ลองใหม่อีกครั้ง' + (e && e.message ? ' (' + e.message + ')' : '') });
   });
@@ -692,15 +780,15 @@ function renderAdmin() {
   h += '<div class="stats">' + [['จำนวนนักเรียน', list.length + ' คน'], ['ร้อยละเฉลี่ย', avg(pcts).toFixed(1) + '%'], ['ร้อยละสูงสุด', Math.round(Math.max.apply(null, pcts)) + '%'], ['เล่น 2 รอบ', two + ' คน'], ['ความพึงพอใจเฉลี่ย', rates.length ? avg(rates).toFixed(2) + ' / 5' : '—']].map(function (c) {
     return '<div class="stat"><div class="sec" style="font-size:14px">' + c[0] + '</div><div class="v">' + c[1] + '</div></div>'; }).join('') + '</div>' +
     '<section class="card stack" style="gap:12px"><div class="row between"><b style="font-family:var(--font-display);font-size:18px">' + esc(A.cls) + ' · คะแนนรอบที่ดีที่สุด</b><button class="btn secondary" data-act="csv">ดาวน์โหลด CSV (Excel)</button></div>' +
-    '<div class="tablebox"><table><thead><tr><th class="n">เลขที่</th><th>ชื่อ - นามสกุล</th><th class="n">คะแนนสูงสุด</th><th>ร้อยละ</th><th class="n">ได้จากรอบที่</th><th class="n">เล่นแล้ว</th><th class="n">คำศัพท์</th><th class="n">ประโยค</th><th class="n">สนทนา</th><th class="n">พูด</th><th class="n">พึงพอใจ</th><th>เวลาส่ง</th><th><span class="sr">รีเซ็ต</span></th></tr></thead><tbody>' +
+    '<div class="tablebox"><table><thead><tr><th class="n">เลขที่</th><th>ชื่อ - นามสกุล</th><th class="n">คะแนนสูงสุด</th><th>ร้อยละ</th><th class="n">ได้จากรอบที่</th><th class="n">ชุด</th><th class="n">เล่นแล้ว</th><th class="n">คำศัพท์</th><th class="n">ประโยค</th><th class="n">สนทนา</th><th class="n">พูด</th><th class="n">พึงพอใจ</th><th>เวลาส่ง</th><th><span class="sr">รีเซ็ต</span></th></tr></thead><tbody>' +
     list.map(function (x) {
       var r = x.best;
       return '<tr><td class="n">' + r.student_no + '</td><td>' + esc(r.first_name + ' ' + r.last_name) + '</td>' + cellRound(r) +
-        '<td class="n">' + (r.round_no || 1) + '</td><td class="n">' + x.played + '/' + MAX_ROUNDS + '</td>' +
+        '<td class="n">' + (r.round_no || 1) + '</td><td class="n">' + (SET_LETTERS[(r.set_no || r.round_no || 1) - 1] || '—') + '</td><td class="n">' + x.played + '/' + MAX_ROUNDS + '</td>' +
         '<td class="n">' + r.vocab_correct + '</td><td class="n">' + r.sentence_correct + '</td><td class="n">' + r.dialog_correct + '</td><td class="n">' + r.spoke_count + '</td><td class="n">' + (r.rating || '—') + '</td>' +
         '<td>' + esc(fmtTime(r.created_at)) + '</td><td><button class="btn danger" data-act="reset" data-no="' + r.student_no + '">รีเซ็ต</button></td></tr>';
     }).join('') + '</tbody></table></div>' +
-    '<span class="muted" style="font-size:14px">แสดงเฉพาะรอบที่ได้ร้อยละสูงสุดของแต่ละคน · นักเรียนเล่นได้สูงสุดคนละ ' + MAX_ROUNDS + ' รอบ (รอบ 1 ชุด A, รอบ 2 ชุด B) · คะแนนเต็ม ' + MAX_SCORE + ' ทั้งเล่นคนเดียวและเล่นเป็นทีม (ทีมได้คะแนนเท่ากันทุกคน) · คำศัพท์/ประโยค/สนทนา = จำนวนข้อที่ตอบถูก · “รีเซ็ต” ลบคะแนนทุกรอบของคนนั้นให้เริ่มเล่นใหม่ได้</span></section>';
+    '<span class="muted" style="font-size:14px">แสดงเฉพาะรอบที่ได้ร้อยละสูงสุดของแต่ละคน · นักเรียนเล่นได้สูงสุดคนละ ' + MAX_ROUNDS + ' รอบ (สุ่มข้อสอบจาก 5 ชุด A–E รอบที่ 2 ไม่ซ้ำชุดเดิม) · คะแนนเต็ม ' + MAX_SCORE + ' ทั้งเล่นคนเดียวและเล่นเป็นทีม (ทีมได้คะแนนเท่ากันทุกคน) · คำศัพท์/ประโยค/สนทนา = จำนวนข้อที่ตอบถูก · “รีเซ็ต” ลบคะแนนทุกรอบของคนนั้นให้เริ่มเล่นใหม่ได้</span></section>';
   app.innerHTML = h;
 }
 
@@ -714,9 +802,9 @@ var ADMIN_ACT = {
   },
   csv: function () {
     var q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    var lines = [['ห้อง', 'เลขที่', 'ชื่อ', 'นามสกุล', 'คะแนนสูงสุด', 'คะแนนเต็ม', 'ร้อยละ', 'ได้จากรอบที่', 'จำนวนรอบที่เล่น', 'จำนวนผู้เล่นในกลุ่ม', 'คำศัพท์ถูก', 'ประโยคถูก', 'สนทนาถูก', 'ภารกิจพูด', 'ความพึงพอใจ(5)', 'เวลาที่ใช้(นาที)', 'เวลาส่ง'].map(q).join(',')].concat(bestRows().map(function (x) {
+    var lines = [['ห้อง', 'เลขที่', 'ชื่อ', 'นามสกุล', 'คะแนนสูงสุด', 'คะแนนเต็ม', 'ร้อยละ', 'ได้จากรอบที่', 'ชุดข้อสอบ', 'จำนวนรอบที่เล่น', 'จำนวนผู้เล่นในกลุ่ม', 'คำศัพท์ถูก', 'ประโยคถูก', 'สนทนาถูก', 'ภารกิจพูด', 'ความพึงพอใจ(5)', 'เวลาที่ใช้(นาที)', 'เวลาส่ง'].map(q).join(',')].concat(bestRows().map(function (x) {
       var r = x.best;
-      return [r.class_room, r.student_no, r.first_name, r.last_name, r.total_score, rowMax(r), rowPct(r).toFixed(1), r.round_no || 1, x.played, r.group_size || 1, r.vocab_correct, r.sentence_correct, r.dialog_correct, r.spoke_count, r.rating || '', r.duration_sec ? (r.duration_sec / 60).toFixed(1) : '', fmtTime(r.created_at)].map(q).join(',');
+      return [r.class_room, r.student_no, r.first_name, r.last_name, r.total_score, rowMax(r), rowPct(r).toFixed(1), r.round_no || 1, SET_LETTERS[(r.set_no || r.round_no || 1) - 1] || '', x.played, r.group_size || 1, r.vocab_correct, r.sentence_correct, r.dialog_correct, r.spoke_count, r.rating || '', r.duration_sec ? (r.duration_sec / 60).toFixed(1) : '', fmtTime(r.created_at)].map(q).join(',');
     }));
     var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
