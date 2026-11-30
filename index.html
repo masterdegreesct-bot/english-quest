@@ -168,7 +168,7 @@ footer a{color:var(--text-muted)}
    ========================================================= */
 var SUPABASE_URL = 'https://kvsuupakgxckidkemhir.supabase.co';
 var SUPABASE_ANON_KEY = 'sb_publishable_lYIDprd4iO2RzQkxDUYrzA_q_Rv3lrz'; // publishable key เท่านั้น ห้ามใส่ secret key
-var APP_VERSION = 'v.2.1';
+var APP_VERSION = 'v.2.3';
 /* ล็อกอินครู: พิมพ์ชื่อผู้ใช้ + รหัสผ่าน แล้วแปลงเป็นบัญชี Supabase
    ชื่อผู้ใช้ X → อีเมล teacherX@example.com · รหัสผ่าน Y → eq-Y-quest (Supabase ต้องการรหัสอย่างน้อย 6 ตัว) */
 function adminEmail(u) { u = String(u).trim(); return u.indexOf('@') >= 0 ? u : 'teacher' + u + '@example.com'; }
@@ -269,6 +269,7 @@ function setS(patch) { for (var k in patch) S[k] = patch[k]; render(); }
 function bank() { var q = SENT[S.sIdx]; return q.perm.map(function (p) { return q.words[p]; }); }
 function curIdx() { return S.players.length ? S.turn % S.players.length : 0; }
 function cur() { return S.players[curIdx()]; }
+function fullSentence(w) { var t = w.join(' '); return /[.!?]$/.test(t) ? t : t + '.'; }
 function fullName(p) { return p.first_name + ' ' + p.last_name; }
 
 setInterval(function () {
@@ -388,7 +389,7 @@ function viewPractice() {
   var nb = '<button class="btn primary" data-act="nextS">' + (S.sIdx < SENT.length - 1 ? 'ข้อต่อไป' : 'สรุปผล (Wrap-up)') + '</button>';
   if (S.sResult === 'right') h += feedback('ok', (S.sTries === 0 ? 'เยี่ยมมาก! +' : 'ถูกแล้ว! +') + SENT_POINTS + ' คะแนน', q.tag + ': ' + q.rule, nb);
   else if (S.sResult === 'wrong') h += feedback('warn', 'ยังไม่ถูก ลองสลับใหม่', 'คำใบ้: ประโยคขึ้นต้นด้วย “' + q.words[0] + '” · ' + q.tag + ' = ' + q.rule);
-  else if (S.sResult === 'revealed') h += feedback('bad', 'เฉลย: ' + q.words.join(' ') + '.', 'อ่านออกเสียง 1 รอบ · ' + q.tag + ': ' + q.rule, nb);
+  else if (S.sResult === 'revealed') h += feedback('bad', 'เฉลย: ' + fullSentence(q.words), 'อ่านออกเสียง 1 รอบ · ' + q.tag + ': ' + q.rule, nb);
   return h;
 }
 
@@ -427,7 +428,7 @@ function viewDone() {
     (S.savedOk ? '<span class="sec">ครูได้รับคะแนนของ' + (S.players.length > 1 ? 'ทุกคน' : 'คุณ') + 'แล้ว</span>' : '<span class="err">ยังไม่ได้ตั้งค่าฐานข้อมูล คะแนนรอบนี้จึงไม่ถูกบันทึก</span>') + '</section>' +
     '<section class="card">' + playerRows(false) + '</section>' +
     '<section class="card stack" style="gap:6px"><b style="font-family:var(--font-display);font-size:18px">สรุปสิ่งที่เรียนรู้วันนี้</b>' +
-    SENT.map(function (x) { return '<div class="recap"><b>' + esc(x.tag) + '</b><span>' + esc(x.words.join(' ')) + '.</span></div>'; }).join('') +
+    SENT.map(function (x) { return '<div class="recap"><b>' + esc(x.tag) + '</b><span>' + esc(fullSentence(x.words)) + '</span></div>'; }).join('') +
     '<span class="muted" style="margin-top:8px">' + (S.players.length > 1 ? 'ให้แต่ละคนแต่งประโยคของตัวเอง 1 ประโยค แล้วพูดให้เพื่อนฟัง' : 'ลองแต่งประโยคของตัวเอง 1 ประโยค') + ' โดยใช้โครงสร้างใดโครงสร้างหนึ่งด้านบน</span></section>' +
     '<div><button class="btn primary" data-act="newGroup">กลับหน้าแรก</button></div>';
 }
@@ -504,7 +505,7 @@ document.addEventListener('input', function (e) {
 });
 document.addEventListener('change', function (e) {
   var el = e.target;
-  if (el.id === 'clsFilter') { A.cls = el.value; renderAdmin(); }
+  if (el.id === 'clsFilter') { A.cls = el.value; A.confirm = null; A.notice = ''; renderAdmin(); }
 });
 document.addEventListener('submit', function (e) {
   if (e.target.id === 'regForm') { e.preventDefault(); submitRegister(); }
@@ -562,7 +563,7 @@ function startGroup(cls, players) {
 }
 
 /* ===================== Admin ===================== */
-var A = { rows: null, loading: false, error: '', cls: '', session: null, loginError: '', busy: false };
+var A = { rows: null, loading: false, error: '', cls: '', session: null, loginError: '', busy: false, confirm: null, deleting: false, notice: '' };
 function rowMax(r) { return r.max_score || MAX_SCORE; }
 function rowPct(r) { return r.total_score / rowMax(r) * 100; }
 
@@ -617,6 +618,19 @@ function cellRound(r) {
 }
 function avg(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; }
 
+function confirmPanel() {
+  var c = A.confirm; if (!c) return '';
+  var total = (A.rows || []).length, people = {};
+  (A.rows || []).forEach(function (r) { people[r.class_room + '#' + r.student_no] = 1; });
+  var body = c.type === 'all'
+    ? '<b style="font-family:var(--font-display);font-size:18px;color:var(--red-600)">ล้างคะแนนทั้งหมด?</b><span>จะลบคะแนน <b>' + total + '</b> รายการ ของนักเรียน <b>' + Object.keys(people).length + '</b> คน ทุกห้อง และกู้คืนไม่ได้ นักเรียนทุกคนจะกลับมาทำแบบทดสอบได้ใหม่ ' + MAX_ROUNDS + ' รอบ</span>' +
+      '<div class="field" style="max-width:320px"><label for="confirmText">พิมพ์คำว่า “ลบทั้งหมด” เพื่อยืนยัน</label><input id="confirmText" autocomplete="off"></div>'
+    : '<b style="font-family:var(--font-display);font-size:18px;color:var(--red-600)">ลบคะแนนของ ' + esc(c.name) + '?</b><span>' + esc(A.cls) + ' เลขที่ ' + c.no + ' · จะลบคะแนนทุกรอบของนักเรียนคนนี้ และกู้คืนไม่ได้ นักเรียนจะกลับมาทำแบบทดสอบใหม่ได้อีก ' + MAX_ROUNDS + ' รอบ</span>';
+  return '<div role="alertdialog" aria-label="ยืนยันการลบคะแนน" class="stack" style="gap:10px;background:var(--red-100);border:2px solid var(--red-500);border-radius:var(--r-md);padding:16px">' + body +
+    (A.confirmErr ? '<div class="err">' + esc(A.confirmErr) + '</div>' : '') +
+    '<div class="row" style="gap:8px"><button class="btn" style="background:var(--red-600);color:#fff" data-act="doDel"' + (A.deleting ? ' disabled' : '') + '>' + (A.deleting ? 'กำลังลบ…' : (c.type === 'all' ? 'ยืนยันล้างทั้งหมด' : 'ยืนยันลบคะแนน')) + '</button><button class="btn secondary" data-act="cancelDel">ยกเลิก</button></div></div>';
+}
+
 function fmtTime(iso) {
   return new Date(iso).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
@@ -640,7 +654,8 @@ function renderAdmin() {
 
   var classes = classList();
   var head = '<section class="card stack" style="gap:14px"><div class="row between"><h1 style="font-size:26px">คะแนนรายห้อง</h1><div class="row" style="gap:8px">' +
-    '<button class="btn secondary" data-act="reload">รีเฟรช</button><button class="btn ghost" data-act="logout">ออกจากระบบ</button></div></div>';
+    '<button class="btn secondary" data-act="reload">รีเฟรช</button><button class="btn danger" data-act="askAll" style="min-height:48px;padding:10px 16px;font-size:15px"' + ((A.rows || []).length ? '' : ' disabled') + '>ล้างคะแนนทั้งหมด</button><button class="btn ghost" data-act="logout">ออกจากระบบ</button></div></div>' +
+    confirmPanel() + (A.notice ? '<div role="status" style="background:var(--green-100);border:1px solid var(--green-500);color:var(--green-600);border-radius:var(--r-md);padding:10px 14px;font-weight:600">' + esc(A.notice) + '</div>' : '');
   if (A.error) { app.innerHTML = head + '<div class="err">โหลดข้อมูลไม่ได้: ' + esc(A.error) + '</div></section>'; return; }
 
   var h = head + '<div class="grid2"><div class="field"><label for="clsFilter">ห้อง</label><select id="clsFilter">' +
@@ -655,26 +670,38 @@ function renderAdmin() {
   h += '<div class="stats">' + [['จำนวนนักเรียน', list.length + ' คน'], ['ร้อยละเฉลี่ย', avg(pcts).toFixed(1) + '%'], ['ร้อยละสูงสุด', Math.round(Math.max.apply(null, pcts)) + '%'], ['เล่น 2 รอบ', two + ' คน'], ['ความพึงพอใจเฉลี่ย', rates.length ? avg(rates).toFixed(2) + ' / 5' : '—']].map(function (c) {
     return '<div class="stat"><div class="sec" style="font-size:14px">' + c[0] + '</div><div class="v">' + c[1] + '</div></div>'; }).join('') + '</div>' +
     '<section class="card stack" style="gap:12px"><div class="row between"><b style="font-family:var(--font-display);font-size:18px">' + esc(A.cls) + ' · คะแนนรอบที่ดีที่สุด</b><button class="btn secondary" data-act="csv">ดาวน์โหลด CSV (Excel)</button></div>' +
-    '<div class="tablebox"><table><thead><tr><th class="n">เลขที่</th><th>ชื่อ - นามสกุล</th><th class="n">คะแนนสูงสุด</th><th>ร้อยละ</th><th class="n">ได้จากรอบที่</th><th class="n">เล่นแล้ว</th><th class="n">คำศัพท์</th><th class="n">ประโยค</th><th class="n">พึงพอใจ</th><th>เวลาส่ง</th><th><span class="sr">รีเซ็ต</span></th></tr></thead><tbody>' +
+    '<div class="tablebox"><table><thead><tr><th class="n">เลขที่</th><th>ชื่อ - นามสกุล</th><th class="n">คะแนนสูงสุด</th><th>ร้อยละ</th><th class="n">ได้จากรอบที่</th><th class="n">เล่นแล้ว</th><th class="n">คำศัพท์</th><th class="n">ประโยค</th><th class="n">พึงพอใจ</th><th>เวลาส่ง</th><th><span class="sr">ลบคะแนน</span></th></tr></thead><tbody>' +
     list.map(function (x) {
       var r = x.best;
       return '<tr><td class="n">' + r.student_no + '</td><td>' + esc(r.first_name + ' ' + r.last_name) + '</td>' + cellRound(r) +
         '<td class="n">' + (r.round_no || 1) + '</td><td class="n">' + x.played + '/' + MAX_ROUNDS + '</td>' +
         '<td class="n">' + r.vocab_correct + '</td><td class="n">' + r.sentence_correct + '</td><td class="n">' + (r.rating || '—') + '</td>' +
-        '<td>' + esc(fmtTime(r.created_at)) + '</td><td><button class="btn danger" data-act="reset" data-no="' + r.student_no + '">รีเซ็ต</button></td></tr>';
+        '<td>' + esc(fmtTime(r.created_at)) + '</td><td><button class="btn danger" data-act="askOne" data-no="' + r.student_no + '" data-name="' + esc(r.first_name + ' ' + r.last_name) + '">ลบคะแนน</button></td></tr>';
     }).join('') + '</tbody></table></div>' +
-    '<span class="muted" style="font-size:14px">แสดงเฉพาะรอบที่ได้ร้อยละสูงสุดของแต่ละคน · นักเรียนเล่นได้สูงสุดคนละ ' + MAX_ROUNDS + ' รอบ (ข้อสอบชุดเดียว สุ่มลำดับข้อทุกรอบ) · คะแนนเต็ม ' + MAX_SCORE + ' ทั้งเล่นคนเดียวและเล่นเป็นทีม (ทีมได้คะแนนเท่ากันทุกคน) · คำศัพท์/ประโยค = จำนวนข้อที่ตอบถูก · “รีเซ็ต” ลบคะแนนทุกรอบของคนนั้นให้เริ่มเล่นใหม่ได้</span></section>';
+    '<span class="muted" style="font-size:14px">แสดงเฉพาะรอบที่ได้ร้อยละสูงสุดของแต่ละคน · นักเรียนเล่นได้สูงสุดคนละ ' + MAX_ROUNDS + ' รอบ (ข้อสอบชุดเดียว สุ่มลำดับข้อทุกรอบ) · คะแนนเต็ม ' + MAX_SCORE + ' ทั้งเล่นคนเดียวและเล่นเป็นทีม (ทีมได้คะแนนเท่ากันทุกคน) · คำศัพท์/ประโยค = จำนวนข้อที่ตอบถูก · “ลบคะแนน” ลบทุกรอบของนักเรียนคนนั้น ให้กลับมาทำแบบทดสอบใหม่ได้อีก ' + MAX_ROUNDS + ' รอบ</span></section>';
   app.innerHTML = h;
 }
 
 var ADMIN_ACT = {
-  reload: function () { loadScores(); },
+  reload: function () { A.notice = ''; loadScores(); },
   logout: function () { sb.auth.signOut().then(function () { A.session = null; A.rows = null; renderAdmin(); }); },
-  reset: function (el) {
-    var no = +el.dataset.no;
-    if (!window.confirm('ลบคะแนนทุกรอบของ ' + A.cls + ' เลขที่ ' + no + ' ? นักเรียนคนนี้จะกลับมาเล่นได้ใหม่ ' + MAX_ROUNDS + ' รอบ')) return;
-    sb.from('eq_scores').delete().eq('class_room', A.cls).eq('student_no', no).then(function (res) { if (res.error) alert('ลบไม่สำเร็จ: ' + res.error.message); loadScores(); });
+  askOne: function (el) { A.notice = ''; A.confirm = { type: 'one', no: +el.dataset.no, name: el.dataset.name || '' }; renderAdmin(); window.scrollTo(0, 0); },
+  askAll: function () { A.notice = ''; A.confirm = { type: 'all' }; renderAdmin(); window.scrollTo(0, 0); },
+  cancelDel: function () { A.confirm = null; renderAdmin(); },
+  doDel: function () {
+    var c = A.confirm; if (!c || A.deleting) return;
+    if (c.type === 'all') { var t = $('confirmText'); if (!t || t.value.trim() !== 'ลบทั้งหมด') { A.confirmErr = 'พิมพ์คำว่า ลบทั้งหมด ให้ถูกต้องก่อน'; renderAdmin(); return; } }
+    A.deleting = true; A.confirmErr = ''; renderAdmin();
+    var q = sb.from('eq_scores').delete();
+    q = c.type === 'all' ? q.gte('id', 0) : q.eq('class_room', A.cls).eq('student_no', c.no);
+    q.then(function (res) {
+      A.deleting = false;
+      if (res.error) { A.confirmErr = 'ลบไม่สำเร็จ: ' + res.error.message; renderAdmin(); return; }
+      A.notice = c.type === 'all' ? 'ล้างคะแนนทั้งหมดเรียบร้อยแล้ว นักเรียนทุกคนเริ่มทำแบบทดสอบใหม่ได้' : 'ลบคะแนนของ ' + A.cls + ' เลขที่ ' + c.no + ' เรียบร้อยแล้ว นักเรียนคนนี้ทำแบบทดสอบใหม่ได้อีก ' + MAX_ROUNDS + ' รอบ';
+      A.confirm = null; loadScores();
+    }, function () { A.deleting = false; A.confirmErr = 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง'; renderAdmin(); });
   },
+
   csv: function () {
     var q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     var lines = [['ห้อง', 'เลขที่', 'ชื่อ', 'นามสกุล', 'คะแนนสูงสุด', 'คะแนนเต็ม', 'ร้อยละ', 'ได้จากรอบที่', 'จำนวนรอบที่เล่น', 'จำนวนผู้เล่นในกลุ่ม', 'คำศัพท์ถูก', 'ประโยคถูก', 'ความพึงพอใจ(5)', 'เวลาที่ใช้(นาที)', 'เวลาส่ง'].map(q).join(',')].concat(bestRows().map(function (x) {
