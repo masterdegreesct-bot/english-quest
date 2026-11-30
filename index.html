@@ -168,7 +168,7 @@ footer a{color:var(--text-muted)}
    ========================================================= */
 var SUPABASE_URL = 'https://kvsuupakgxckidkemhir.supabase.co';
 var SUPABASE_ANON_KEY = 'sb_publishable_lYIDprd4iO2RzQkxDUYrzA_q_Rv3lrz'; // publishable key เท่านั้น ห้ามใส่ secret key
-var APP_VERSION = 'v.2.3';
+var APP_VERSION = 'v.2.4';
 /* ล็อกอินครู: พิมพ์ชื่อผู้ใช้ + รหัสผ่าน แล้วแปลงเป็นบัญชี Supabase
    ชื่อผู้ใช้ X → อีเมล teacherX@example.com · รหัสผ่าน Y → eq-Y-quest (Supabase ต้องการรหัสอย่างน้อย 6 ตัว) */
 function adminEmail(u) { u = String(u).trim(); return u.indexOf('@') >= 0 ? u : 'teacher' + u + '@example.com'; }
@@ -216,7 +216,9 @@ var PRACTICE_SENT = [
   { words: ['We', 'were sleeping', 'when', 'the earthquake', 'started'], th: 'พวกเรากำลังนอนหลับอยู่ตอนที่แผ่นดินไหวเริ่มขึ้น', tag: 'Past Continuous + Past Simple', rule: 'was/were + V-ing (กำลังทำอยู่) + when + V2 (เหตุการณ์ที่แทรกเข้ามา)' },
   { words: ['They', 'were skiing', 'when', 'the avalanche', 'happened'], th: 'พวกเขากำลังเล่นสกีอยู่ตอนที่หิมะถล่ม', tag: 'Past Continuous + Past Simple', rule: 'was/were + V-ing + when + V2 (happen → happened)' }
 ];
-var SENT_POINTS = 2; /* คะแนนต่อข้อของ Practice (ถูกได้ 2 · ดูเฉลยได้ 0) */
+var SENT_POINTS = 2;       /* Practice: ถูกครั้งแรก */
+var SENT_POINTS_RETRY = 1; /* Practice: ถูกครั้งที่สอง */
+var SENT_MAX_TRIES = 2;    /* ตอบได้กี่ครั้งต่อข้อ ผิดครบแล้วแสดงเฉลย ได้ 0 */
 /* สุ่มลำดับบัตรคำโดยไม่ให้เรียงถูกอยู่แล้ว */
 function randomPerm(n) { var idx = [], i; for (i = 0; i < n; i++) idx.push(i); var p; do { p = shuffled(idx); } while (p.every(function (x, k) { return x === k; })); return p; }
 function buildPractice() { return shuffled(PRACTICE_SENT).map(function (q) { return { words: q.words, th: q.th, tag: q.tag, rule: q.rule, perm: randomPerm(q.words.length) }; }); }
@@ -226,7 +228,7 @@ var VOCAB = buildWarmup(), SENT = buildPractice();
 var MAX_SCORE = VOCAB.length * VOCAB_POINTS + SENT.length * SENT_POINTS; // 10 + 20 = 30
 var INTROS = {
   'intro-warmup': { phase: 'ช่วงที่ 1 · Warm-up', title: 'Vocab Blitz — ทบทวนคำศัพท์', goal: 'อุ่นเครื่องด้วยคำศัพท์เรื่องปรากฏการณ์ทางธรรมชาติ (Natural Phenomena) 10 คำ ลำดับข้อสุ่มใหม่ทุกครั้ง ตอบให้ทันเวลา', rules: ['เล่นเป็นทีม: ช่วยกันคิดได้ แต่ผลัดกันเป็นคนพูดคำตอบ ดูชื่อที่แถบ “คนพูดคำตอบ” · คะแนนเป็นของทั้งทีม', 'มีเวลาข้อละ ' + TIMER_SECONDS + ' วินาที ตอบถูกได้ข้อละ ' + VOCAB_POINTS + ' คะแนน หมดเวลาถือว่าข้าม', 'ดูประโยคตัวอย่างเป็นคำใบ้'], next: 'warmup' },
-  'intro-practice': { phase: 'ช่วงที่ 2 · Practice', title: 'Sentence Builder — เรียงบัตรคำ', goal: 'ฝึก Past Simple และ Past Continuous 10 ข้อ ด้วยคำศัพท์ภัยธรรมชาติจากช่วง Warm-up เรียงบัตรคำให้เป็นประโยคที่ถูกต้อง ลำดับข้อสุ่มใหม่ทุกครั้ง', rules: ['แตะบัตรคำตามลำดับ แตะบัตรในช่องคำตอบเพื่อนำออก', 'ตอบถูกได้ข้อละ ' + SENT_POINTS + ' คะแนน (ผิดแล้วแก้ให้ถูกก็ได้คะแนน)', 'ตอบผิด 2 ครั้ง เปิดดูเฉลยได้ (ไม่ได้คะแนน)'], next: 'practice' }
+  'intro-practice': { phase: 'ช่วงที่ 2 · Practice', title: 'Sentence Builder — เรียงบัตรคำ', goal: 'ฝึก Past Simple และ Past Continuous 10 ข้อ ด้วยคำศัพท์ภัยธรรมชาติจากช่วง Warm-up เรียงบัตรคำให้เป็นประโยคที่ถูกต้อง ลำดับข้อสุ่มใหม่ทุกครั้ง', rules: ['แตะบัตรคำตามลำดับ แตะบัตรในช่องคำตอบเพื่อนำออก', 'ตอบได้ข้อละ ' + SENT_MAX_TRIES + ' ครั้ง: ถูกครั้งแรกได้ ' + SENT_POINTS + ' คะแนน ถูกครั้งที่สองได้ ' + SENT_POINTS_RETRY + ' คะแนน', 'ผิดครบ ' + SENT_MAX_TRIES + ' ครั้ง ระบบแสดงเฉลย ข้อนั้นได้ 0 คะแนน'], next: 'practice' }
 };
 var PHASE = { register: -1, 'intro-warmup': 0, warmup: 0, 'intro-practice': 1, practice: 1, submit: 2, done: 2 };
 var LET = ['A', 'B', 'C', 'D'];
@@ -383,13 +385,13 @@ function viewPractice() {
     bk.map(function (w, i) { var used = S.built.indexOf(i) >= 0; return '<button class="tok' + (used ? ' used' : '') + '" data-act="addTok" data-i="' + i + '"' + (used || locked ? ' disabled' : '') + '>' + esc(w) + '</button>'; }).join('') + '</div>';
   if (!locked) {
     h += '<div class="row" style="gap:10px"><button class="btn secondary" data-act="clearTok">ล้างทั้งหมด</button><button class="btn primary" data-act="checkS"' + (S.built.length !== q.words.length ? ' disabled' : '') + '>ตรวจคำตอบ</button>' +
-      (S.sTries >= 2 ? '<button class="btn ghost" data-act="revealS">ดูเฉลย</button>' : '') + '</div>';
+      '<span class="muted" style="font-size:14px">ตอบได้อีก ' + (SENT_MAX_TRIES - S.sTries) + ' ครั้ง</span></div>';
   }
   h += '</div>';
   var nb = '<button class="btn primary" data-act="nextS">' + (S.sIdx < SENT.length - 1 ? 'ข้อต่อไป' : 'สรุปผล (Wrap-up)') + '</button>';
-  if (S.sResult === 'right') h += feedback('ok', (S.sTries === 0 ? 'เยี่ยมมาก! +' : 'ถูกแล้ว! +') + SENT_POINTS + ' คะแนน', q.tag + ': ' + q.rule, nb);
-  else if (S.sResult === 'wrong') h += feedback('warn', 'ยังไม่ถูก ลองสลับใหม่', 'คำใบ้: ประโยคขึ้นต้นด้วย “' + q.words[0] + '” · ' + q.tag + ' = ' + q.rule);
-  else if (S.sResult === 'revealed') h += feedback('bad', 'เฉลย: ' + fullSentence(q.words), 'อ่านออกเสียง 1 รอบ · ' + q.tag + ': ' + q.rule, nb);
+  if (S.sResult === 'right') h += feedback('ok', S.sTries === 0 ? 'เยี่ยมมาก! ถูกตั้งแต่ครั้งแรก +' + SENT_POINTS + ' คะแนน' : 'ถูกแล้ว! +' + SENT_POINTS_RETRY + ' คะแนน', q.tag + ': ' + q.rule, nb);
+  else if (S.sResult === 'wrong') h += feedback('warn', 'ยังไม่ถูก เหลืออีก ' + (SENT_MAX_TRIES - S.sTries) + ' ครั้ง', 'คำใบ้: ประโยคขึ้นต้นด้วย “' + q.words[0] + '” · ' + q.tag + ' = ' + q.rule);
+  else if (S.sResult === 'revealed') h += feedback('bad', 'ผิดครบ ' + SENT_MAX_TRIES + ' ครั้ง · เฉลย: ' + fullSentence(q.words), 'ข้อนี้ได้ 0 คะแนน อ่านประโยคออกเสียง 1 รอบ · ' + q.tag + ': ' + q.rule, nb);
   return h;
 }
 
@@ -457,7 +459,8 @@ var ACT = {
   clearTok: function () { setS({ built: [] }); },
   checkS: function () {
     var q = SENT[S.sIdx], bk = bank(), text = S.built.map(function (i) { return bk[i]; }).join(' ');
-    if (S.built.length === q.words.length && text === q.words.join(' ')) { addScore(SENT_POINTS, 's'); setS({ sResult: 'right' }); }
+    if (S.built.length === q.words.length && text === q.words.join(' ')) { addScore(S.sTries === 0 ? SENT_POINTS : SENT_POINTS_RETRY, 's'); setS({ sResult: 'right' }); }
+    else if (S.sTries + 1 >= SENT_MAX_TRIES) { setS({ sTries: S.sTries + 1, built: q.words.map(function (w, wi) { return q.perm.indexOf(wi); }), sResult: 'revealed' }); }
     else setS({ sResult: 'wrong', sTries: S.sTries + 1 });
   },
   revealS: function () { var q = SENT[S.sIdx]; setS({ built: q.words.map(function (w, wi) { return q.perm.indexOf(wi); }), sResult: 'revealed' }); },
