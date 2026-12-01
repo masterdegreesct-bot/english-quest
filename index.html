@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>English Quest by Khu Mai</title>
+<title>English Quest by Kru Mai</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
@@ -154,7 +154,7 @@ footer a{color:var(--text-muted)}
   <div class="hd">
     <div class="brandmark">
       <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21h10"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3v2a3 3 0 0 1-3 3"/><path d="M7 6H4v2a3 3 0 0 0 3 3"/></svg></div>
-      <div><div style="font-family:var(--font-display);font-weight:700;font-size:19px;line-height:1.2">English Quest <span style="font-weight:500;color:var(--brand)">by Khu Mai</span></div><div class="who" id="who">เกมฝึกสื่อสารภาษาอังกฤษ ม.3</div></div>
+      <div><div style="font-family:var(--font-display);font-weight:700;font-size:19px;line-height:1.2">English Quest <span style="font-weight:500;color:var(--brand)">by Kru Mai</span></div><div class="who" id="who">เกมฝึกสื่อสารภาษาอังกฤษ ม.3</div></div>
     </div>
     <nav class="steps" id="steps" aria-label="ขั้นตอนกิจกรรม"></nav>
   </div>
@@ -168,7 +168,7 @@ footer a{color:var(--text-muted)}
    ========================================================= */
 var SUPABASE_URL = 'https://kvsuupakgxckidkemhir.supabase.co';
 var SUPABASE_ANON_KEY = 'sb_publishable_lYIDprd4iO2RzQkxDUYrzA_q_Rv3lrz'; // publishable key เท่านั้น ห้ามใส่ secret key
-var APP_VERSION = 'v.2.6';
+var APP_VERSION = 'v.2.9';
 /* ล็อกอินครู: พิมพ์ชื่อผู้ใช้ + รหัสผ่าน แล้วแปลงเป็นบัญชี Supabase
    ชื่อผู้ใช้ X → อีเมล teacherX@example.com · รหัสผ่าน Y → eq-Y-quest (Supabase ต้องการรหัสอย่างน้อย 6 ตัว) */
 function adminEmail(u) { u = String(u).trim(); return u.indexOf('@') >= 0 ? u : 'teacher' + u + '@example.com'; }
@@ -230,7 +230,7 @@ var INTROS = {
   'intro-warmup': { phase: 'ช่วงที่ 1 · Warm-up', title: 'Vocab Blitz — ทบทวนคำศัพท์', goal: 'อุ่นเครื่องด้วยคำศัพท์เรื่องปรากฏการณ์ทางธรรมชาติ (Natural Phenomena) 10 คำ ลำดับข้อสุ่มใหม่ทุกครั้ง ตอบให้ทันเวลา', rules: ['เล่นเป็นทีม: ช่วยกันคิดได้ แต่ผลัดกันเป็นคนพูดคำตอบ ดูชื่อที่แถบ “คนพูดคำตอบ” · คะแนนเป็นของทั้งทีม', 'มีเวลาข้อละ ' + TIMER_SECONDS + ' วินาที ตอบถูกได้ข้อละ ' + VOCAB_POINTS + ' คะแนน หมดเวลาถือว่าข้าม', 'ดูประโยคตัวอย่างเป็นคำใบ้'], next: 'warmup' },
   'intro-practice': { phase: 'ช่วงที่ 2 · Practice', title: 'Sentence Builder — เรียงบัตรคำ', goal: 'ฝึก Past Simple และ Past Continuous 10 ข้อ ด้วยคำศัพท์ภัยธรรมชาติจากช่วง Warm-up เรียงบัตรคำให้เป็นประโยคที่ถูกต้อง ลำดับข้อสุ่มใหม่ทุกครั้ง', rules: ['แตะบัตรคำตามลำดับ แตะบัตรในช่องคำตอบเพื่อนำออก', 'ตอบได้ข้อละ ' + SENT_MAX_TRIES + ' ครั้ง: ถูกครั้งแรกได้ ' + SENT_POINTS + ' คะแนน ถูกครั้งที่สองได้ ' + SENT_POINTS_RETRY + ' คะแนน', 'ผิดครบ ' + SENT_MAX_TRIES + ' ครั้ง ระบบแสดงเฉลย ข้อนั้นได้ 0 คะแนน'], next: 'practice' }
 };
-var PHASE = { register: -1, 'intro-warmup': 0, warmup: 0, 'intro-practice': 1, practice: 1, submit: 2, done: 2 };
+var PHASE = { register: -1, confirm: -1, 'intro-warmup': 0, warmup: 0, 'intro-practice': 1, practice: 1, submit: 2, done: 2 };
 var LET = ['A', 'B', 'C', 'D'];
 var RATE = ['น้อยที่สุด', 'น้อย', 'ปานกลาง', 'มาก', 'มากที่สุด'];
 
@@ -257,7 +257,7 @@ function freshGame(group) {
   var n = group ? group.players.length : 0;
   var players = group ? group.players.map(function (p, i) {
     var max = MAX_SCORE; /* คะแนนทีม: ทุกคนคะแนนเต็มเท่ากัน */
-    return { first_name: p.first_name, last_name: p.last_name, student_no: p.student_no, score: 0, max: max, stats: { v: 0, s: 0, d: 0, sp: 0 }, rating: 0 };
+    return { token: newToken(), first_name: p.first_name, last_name: p.last_name, student_no: p.student_no, score: 0, max: max, stats: { v: 0, s: 0, d: 0, sp: 0 }, rating: 0 };
   }) : [];
   return { screen: group ? 'intro-warmup' : 'register', class_room: group ? group.class_room : '', round: group ? group.round : 1, set: group ? group.set : 1, players: players, checking: false, turn: 0, startedAt: Date.now(),
     vIdx: 0, vPicked: null, timeLeft: TIMER_SECONDS, sIdx: 0, built: [], sResult: null, sTries: 0,
@@ -271,6 +271,27 @@ function setS(patch) { for (var k in patch) S[k] = patch[k]; render(); }
 function bank() { var q = SENT[S.sIdx]; return q.perm.map(function (p) { return q.words[p]; }); }
 function curIdx() { return S.players.length ? S.turn % S.players.length : 0; }
 function cur() { return S.players[curIdx()]; }
+function newToken() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  var b = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+/* บันทึกคะแนนระหว่างเล่น: เริ่มเกม = นับ 1 รอบทันที แล้วอัปเดตคะแนนทุกข้อ ปิดเว็บกลางคัน ครูก็เห็นคะแนนเท่าที่ทำได้ */
+var progressQueue = Promise.resolve();
+function saveProgress(done) {
+  if (!sb || !S.players.length) return Promise.resolve({});
+  var dur = Math.min(86400, Math.round((Date.now() - S.startedAt) / 1000));
+  var job = function () {
+    return Promise.all(S.players.map(function (p) {
+      return sb.rpc('eq_progress', { p_token: p.token, p_vocab: p.stats.v, p_sentence: p.stats.s, p_total: p.score, p_done: !!done, p_rating: done ? p.rating : null, p_duration: dur });
+    })).then(function (res) { var bad = res.filter(function (r) { return r && r.error; })[0]; return bad ? { error: bad.error } : {}; });
+  };
+  progressQueue = progressQueue.then(job, job);
+  return progressQueue;
+}
+function inGame() { return ['intro-warmup', 'warmup', 'intro-practice', 'practice', 'submit'].indexOf(S.screen) >= 0; }
+window.addEventListener('beforeunload', function (e) { if (sb && inGame()) { e.preventDefault(); e.returnValue = ''; } });
 function fullSentence(w) { var t = w.join(' '); return /[.!?]$/.test(t) ? t : t + '.'; }
 function fullName(p) { return p.first_name + ' ' + p.last_name; }
 
@@ -292,7 +313,7 @@ function renderHeader() {
   var who = 'เกมฝึกสื่อสารภาษาอังกฤษ ม.3';
   if (!admin && S.players.length) who = S.class_room + ' · ' + (S.players.length === 1 ? fullName(S.players[0]) + ' เลขที่ ' + S.players[0].student_no : 'ผู้เล่น ' + S.players.length + ' คน');
   $('who').textContent = who;
-  $('ver').textContent = 'English Quest by Khu Mai ' + APP_VERSION;
+  $('ver').textContent = 'English Quest by Kru Mai ' + APP_VERSION;
 }
 
 function feedback(kind, title, note, btnHtml) {
@@ -332,6 +353,24 @@ function viewRegister() {
   h += (S.formError ? '<div class="err" role="alert">' + esc(S.formError) + '</div>' : '') +
     '<div><button class="btn primary" type="submit"' + (S.checking ? ' disabled' : '') + '>' + (S.checking ? 'กำลังตรวจสอบจำนวนรอบ…' : 'เริ่มเกม') + '</button></div></form>';
   return h;
+}
+
+function viewConfirm() {
+  var g = S.pending, multi = g.players.length > 1;
+  return '<section class="card lg stack" style="gap:16px;border:2px solid var(--amber-500)">' +
+    '<span class="kicker" style="color:var(--amber-600)">ตรวจสอบข้อมูลก่อนเริ่มเกม</span>' +
+    '<h2 style="font-size:clamp(22px,5vw,30px)">ข้อมูล' + (multi ? 'ของทุกคน' : 'ของคุณ') + 'ถูกต้องไหม?</h2>' +
+    '<p class="sec" style="margin:0">คะแนนจะส่งถึงครูตามชื่อ ห้อง และเลขที่นี้ ถ้าผิด ครูจะหาคะแนนของคุณไม่เจอ</p>' +
+    '<div style="background:var(--amber-100);border-radius:var(--r-md);padding:10px 14px;color:#6B4708;font-size:15px"><b>สำคัญ:</b> กดเริ่มแล้วนับเป็น 1 รอบทันที ระบบบันทึกคะแนนทุกข้อ ถ้าปิดเว็บหรือออกกลางคัน ครูจะเห็นคะแนนเท่าที่ทำได้ และรอบนั้นถูกนับไปแล้ว</div>' +
+    '<div class="stack" style="gap:10px">' + g.players.map(function (p, i) {
+      return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;background:var(--surface-sunken);border:1px solid var(--border-subtle);border-radius:var(--r-lg);padding:16px 18px">' +
+        (multi ? '<span class="dot" style="background:' + PLAYER_COLORS[i] + ';width:14px;height:14px"></span>' : '') +
+        '<div style="flex:1 1 200px"><div class="muted" style="font-size:14px">ชื่อ - นามสกุล</div><div style="font-family:var(--font-display);font-size:24px;font-weight:700">' + esc(p.first_name + ' ' + p.last_name) + '</div></div>' +
+        '<div><div class="muted" style="font-size:14px">ชั้น</div><div class="num" style="font-size:28px;font-weight:700">' + esc(g.class_room) + '</div></div>' +
+        '<div><div class="muted" style="font-size:14px">เลขที่</div><div class="num" style="font-size:36px;font-weight:700;color:var(--teal-700)">' + p.student_no + '</div></div></div>';
+    }).join('') + '</div>' +
+    '<div class="row" style="gap:10px"><button class="btn primary" data-act="confirmStart"' + (S.checking ? ' disabled' : '') + '>' + (S.checking ? 'กำลังตรวจสอบ…' : 'ข้อมูลถูกต้อง เริ่มเลย') + '</button><button class="btn secondary" data-act="backToForm">แก้ไข</button></div>' +
+    (S.formError ? '<div class="err" role="alert">' + esc(S.formError) + '</div>' : '') + '</section>';
 }
 
 function viewIntro() {
@@ -438,17 +477,19 @@ function viewDone() {
 function render() {
   renderHeader();
   if (location.hash === '#admin') { renderAdmin(); return; }
-  var v = { register: viewRegister, warmup: viewWarmup, practice: viewPractice, submit: viewSubmit, done: viewDone }[S.screen];
+  var v = { register: viewRegister, confirm: viewConfirm, warmup: viewWarmup, practice: viewPractice, submit: viewSubmit, done: viewDone }[S.screen];
   $('app').innerHTML = v ? v() : viewIntro();
 }
 
 /* ===================== Game actions ===================== */
 function addScore(n, key) { S.players.forEach(function (p) { p.score += n; if (key) p.stats[key]++; }); } /* คะแนนทีม */
 var ACT = {
+  confirmStart: function () { if (S.pending) startGroup(S.pending.class_room, S.pending.players); },
+  backToForm: function () { setS({ screen: 'register', formError: '', checking: false }); window.scrollTo(0, 0); },
   setCount: function (el) { FORM.count = +el.dataset.n; S.formError = ''; render(); },
   setClass: function (el) { FORM.class_room = el.dataset.c; S.formError = ''; render(); },
   begin: function () { setS({ screen: INTROS[S.screen].next, timeLeft: TIMER_SECONDS }); window.scrollTo(0, 0); },
-  pickV: function (el) { if (S.vPicked !== null) return; var i = +el.dataset.i; if (i === VOCAB[S.vIdx].a) addScore(VOCAB_POINTS, 'v'); setS({ vPicked: i }); },
+  pickV: function (el) { if (S.vPicked !== null) return; var i = +el.dataset.i; if (i === VOCAB[S.vIdx].a) { addScore(VOCAB_POINTS, 'v'); saveProgress(false); } setS({ vPicked: i }); },
   nextV: function () {
     S.turn++;
     if (S.vIdx < VOCAB.length - 1) setS({ vIdx: S.vIdx + 1, vPicked: null, timeLeft: TIMER_SECONDS }); else setS({ screen: 'intro-practice' });
@@ -459,7 +500,7 @@ var ACT = {
   clearTok: function () { setS({ built: [] }); },
   checkS: function () {
     var q = SENT[S.sIdx], bk = bank(), text = S.built.map(function (i) { return bk[i]; }).join(' ');
-    if (S.built.length === q.words.length && text === q.words.join(' ')) { addScore(S.sTries === 0 ? SENT_POINTS : SENT_POINTS_RETRY, 's'); setS({ sResult: 'right' }); }
+    if (S.built.length === q.words.length && text === q.words.join(' ')) { addScore(S.sTries === 0 ? SENT_POINTS : SENT_POINTS_RETRY, 's'); saveProgress(false); setS({ sResult: 'right' }); }
     else if (S.sTries + 1 >= SENT_MAX_TRIES) { setS({ sTries: S.sTries + 1, built: q.words.map(function (w, wi) { return q.perm.indexOf(wi); }), sResult: 'revealed' }); }
     else setS({ sResult: 'wrong', sTries: S.sTries + 1 });
   },
@@ -472,21 +513,14 @@ var ACT = {
   rate: function (el) { S.players[+el.dataset.p].rating = +el.dataset.i; render(); },
   send: function () {
     if (S.sending || !S.players.every(function (p) { return p.rating > 0; })) return;
-    var dur = Math.min(86400, Math.round((Date.now() - S.startedAt) / 1000));
-    var rows = S.players.map(function (p) {
-      return { first_name: p.first_name, last_name: p.last_name, student_no: p.student_no, class_room: S.class_room,
-        vocab_correct: p.stats.v, sentence_correct: p.stats.s, dialog_correct: 0, spoke_count: 0,
-        total_score: p.score, max_score: p.max, group_size: S.players.length, round_no: S.round || 1, set_no: S.set, rating: p.rating, duration_sec: dur };
-    });
     if (!sb) { S.players.forEach(function (p) { demoBump(S.class_room, p.student_no); }); setS({ screen: 'done', savedOk: false }); return; }
     setS({ sending: true, sendError: '' });
-    sb.from('eq_scores').insert(rows).then(function (res) {
-      if (res.error && /EQ_SAMESET/.test(res.error.message || '')) setS({ sending: false, sendError: 'ส่งไม่ได้: ' + res.error.message.replace(/^.*EQ_SAMESET:\s*/, '') + ' แจ้งครูเพื่อตรวจสอบ' });
-      else if (res.error && /EQ_LIMIT/.test(res.error.message || '')) setS({ sending: false, sendError: 'ส่งไม่ได้: ' + res.error.message.replace(/^.*EQ_LIMIT:\s*/, '') + ' (เล่นได้คนละ ' + MAX_ROUNDS + ' รอบ) แจ้งครูหากข้อมูลไม่ถูกต้อง' });
-      else if (res.error) setS({ sending: false, sendError: 'ส่งคะแนนไม่สำเร็จ ลองกดอีกครั้ง (' + res.error.message + ')' });
+    saveProgress(true).then(function (res) {
+      if (res && res.error) setS({ sending: false, sendError: 'ส่งคะแนนไม่สำเร็จ ลองกดอีกครั้ง (' + res.error.message + ')' });
       else setS({ sending: false, screen: 'done', savedOk: true });
     }, function () { setS({ sending: false, sendError: 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองกดอีกครั้ง' }); });
   },
+
   again: function () {
     startGroup(S.class_room, S.players.map(function (p) { return { first_name: p.first_name, last_name: p.last_name, student_no: p.student_no }; }));
   },
@@ -508,11 +542,12 @@ document.addEventListener('input', function (e) {
 });
 document.addEventListener('change', function (e) {
   var el = e.target;
-  if (el.id === 'clsFilter') { A.cls = el.value; A.confirm = null; A.notice = ''; renderAdmin(); }
+  if (el.id === 'clsFilter') { A.cls = el.value; A.confirm = null; A.edit = null; A.notice = ''; renderAdmin(); }
 });
 document.addEventListener('submit', function (e) {
   if (e.target.id === 'regForm') { e.preventDefault(); submitRegister(); }
   if (e.target.id === 'loginForm') { e.preventDefault(); adminLogin(e.target); }
+  if (e.target.id === 'editForm') { e.preventDefault(); saveEdit(); }
 });
 
 function submitRegister() {
@@ -529,7 +564,7 @@ function submitRegister() {
   }
   if (err) { setS({ formError: err }); return; }
   try { localStorage.setItem('eq_form', JSON.stringify(FORM)); } catch (e) {}
-  startGroup(FORM.class_room, players);
+  setS({ screen: 'confirm', pending: { class_room: FORM.class_room, players: players } }); window.scrollTo(0, 0);
 }
 
 /* จำนวนรอบที่เล่นไปแล้ว: ถามฐานข้อมูล (ฟังก์ชัน eq_attempts) — โหมดไม่มีฐานข้อมูลนับในเครื่อง */
@@ -559,14 +594,27 @@ function startGroup(cls, players) {
     players.forEach(function (p) { att[p.student_no].sets.forEach(function (x) { if (used.indexOf(x) < 0) used.push(x); }); });
     var rounds = players.map(function (p) { return att[p.student_no].attempts + 1; });
     var round = rounds.every(function (r) { return r === rounds[0]; }) ? rounds[0] : Math.max.apply(null, rounds);
-    S = freshGame({ class_room: cls, players: players, round: round, set: pickSet(used) }); render(); window.scrollTo(0, 0);
+    var game = freshGame({ class_room: cls, players: players, round: round, set: pickSet(used) });
+    if (!sb) { S = game; render(); window.scrollTo(0, 0); return; }
+    var rows = game.players.map(function (p) {
+      return { token: p.token, status: 'playing', first_name: p.first_name, last_name: p.last_name, student_no: p.student_no, class_room: cls,
+        vocab_correct: 0, sentence_correct: 0, dialog_correct: 0, spoke_count: 0, total_score: 0, max_score: p.max, group_size: game.players.length, set_no: game.set, duration_sec: 0 };
+    });
+    sb.from('eq_scores').insert(rows).then(function (res) {
+      if (res.error) {
+        var m = res.error.message || '';
+        var msg = /EQ_LIMIT/.test(m) ? m.replace(/^.*EQ_LIMIT:\s*/, '') : /EQ_SAMESET/.test(m) ? m.replace(/^.*EQ_SAMESET:\s*/, '') : 'เริ่มเกมไม่สำเร็จ ลองใหม่อีกครั้ง (' + m + ')';
+        setS({ checking: false, formError: msg }); return;
+      }
+      S = game; render(); window.scrollTo(0, 0);
+    }, function () { setS({ checking: false, formError: 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง' }); });
   }, function (e) {
     setS({ checking: false, formError: 'ตรวจสอบจำนวนรอบไม่ได้ ลองใหม่อีกครั้ง' + (e && e.message ? ' (' + e.message + ')' : '') });
   });
 }
 
 /* ===================== Admin ===================== */
-var A = { rows: null, loading: false, error: '', cls: '', session: null, loginError: '', busy: false, confirm: null, deleting: false, notice: '' };
+var A = { rows: null, loading: false, error: '', cls: '', session: null, loginError: '', busy: false, confirm: null, deleting: false, notice: '', edit: null, saving: false };
 function rowMax(r) { return r.max_score || MAX_SCORE; }
 function rowPct(r) { return r.total_score / rowMax(r) * 100; }
 
@@ -621,6 +669,40 @@ function cellRound(r) {
 }
 function avg(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; }
 
+function editPanel() {
+  var e = A.edit; if (!e) return '';
+  return '<form id="editForm" class="stack" style="gap:12px;background:var(--teal-50);border:2px solid var(--teal-500);border-radius:var(--r-md);padding:16px" novalidate>' +
+    '<b style="font-family:var(--font-display);font-size:18px;color:var(--teal-700)">แก้ไขข้อมูลนักเรียน</b>' +
+    '<span class="sec" style="font-size:14px">เดิม: ' + esc(A.cls) + ' เลขที่ ' + e.no + ' · ' + esc(e.first_name + ' ' + e.last_name) + ' · แก้ทุกรอบที่นักเรียนคนนี้เล่น คะแนนไม่เปลี่ยน</span>' +
+    '<div class="pgrid">' +
+    '<div class="field"><label for="ef_fn">ชื่อ</label><input id="ef_fn" maxlength="60" value="' + esc(e.first_name) + '"></div>' +
+    '<div class="field"><label for="ef_ln">นามสกุล</label><input id="ef_ln" maxlength="60" value="' + esc(e.last_name) + '"></div>' +
+    '<div class="field"><label for="ef_no">เลขที่</label><input id="ef_no" inputmode="numeric" maxlength="2" value="' + e.no + '"></div>' +
+    '<div class="field"><label for="ef_cls">ชั้น</label><select id="ef_cls">' + CLASSES.map(function (c) { return '<option' + (c === A.cls ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
+    '</div>' + (A.editErr ? '<div class="err" role="alert">' + esc(A.editErr) + '</div>' : '') +
+    '<div class="row" style="gap:8px"><button class="btn primary" type="submit"' + (A.saving ? ' disabled' : '') + '>' + (A.saving ? 'กำลังบันทึก…' : 'บันทึกการแก้ไข') + '</button><button class="btn secondary" type="button" data-act="cancelEdit">ยกเลิก</button></div></form>';
+}
+function saveEdit() {
+  var e = A.edit; if (!e || A.saving) return;
+  var fn = $('ef_fn').value.trim(), ln = $('ef_ln').value.trim(), rawNo = thaiDigits($('ef_no').value.trim()), cls = $('ef_cls').value;
+  var no = parseInt(rawNo, 10);
+  e.first_name = fn; e.last_name = ln;
+  var err = !fn ? 'กรุณากรอกชื่อ' : !ln ? 'กรุณากรอกนามสกุล' : (!/^\d{1,2}$/.test(rawNo) || no < 1) ? 'เลขที่ต้องเป็นตัวเลข 1–99' : '';
+  if (!err && (no !== e.no || cls !== A.cls)) {
+    var other = (A.rows || []).filter(function (r) { return r.class_room === cls && r.student_no === no; })[0];
+    if (other) err = cls + ' เลขที่ ' + no + ' มีคะแนนของ ' + other.first_name + ' ' + other.last_name + ' อยู่แล้ว ให้แก้หรือลบคะแนนของคนนั้นก่อน';
+  }
+  if (err) { A.editErr = err; renderAdmin(); return; }
+  A.saving = true; A.editErr = ''; renderAdmin();
+  sb.from('eq_scores').update({ first_name: fn, last_name: ln, student_no: no, class_room: cls }).eq('class_room', A.cls).eq('student_no', e.no).select().then(function (res) {
+    A.saving = false;
+    if (res.error) { A.editErr = 'บันทึกไม่สำเร็จ: ' + res.error.message; renderAdmin(); return; }
+    if (!res.data || !res.data.length) { A.editErr = 'บันทึกไม่สำเร็จ: ฐานข้อมูลยังไม่อนุญาตให้ครูแก้ไข (รัน supabase-update-v2.8.sql ก่อน)'; renderAdmin(); return; }
+    A.notice = 'แก้ไขข้อมูลเรียบร้อย: ' + cls + ' เลขที่ ' + no + ' · ' + fn + ' ' + ln + ' (' + res.data.length + ' รอบ)';
+    A.edit = null; A.cls = cls; loadScores();
+  }, function () { A.saving = false; A.editErr = 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง'; renderAdmin(); });
+}
+
 function confirmPanel() {
   var c = A.confirm; if (!c) return '';
   var total = (A.rows || []).length, people = {};
@@ -658,7 +740,7 @@ function renderAdmin() {
   var classes = classList();
   var head = '<section class="card stack" style="gap:14px"><div class="row between"><h1 style="font-size:26px">คะแนนรายห้อง</h1><div class="row" style="gap:8px">' +
     '<button class="btn secondary" data-act="reload">รีเฟรช</button><button class="btn danger" data-act="askAll" style="min-height:48px;padding:10px 16px;font-size:15px"' + ((A.rows || []).length ? '' : ' disabled') + '>ล้างคะแนนทั้งหมด</button><button class="btn ghost" data-act="logout">ออกจากระบบ</button></div></div>' +
-    confirmPanel() + (A.notice ? '<div role="status" style="background:var(--green-100);border:1px solid var(--green-500);color:var(--green-600);border-radius:var(--r-md);padding:10px 14px;font-weight:600">' + esc(A.notice) + '</div>' : '');
+    confirmPanel() + editPanel() + (A.notice ? '<div role="status" style="background:var(--green-100);border:1px solid var(--green-500);color:var(--green-600);border-radius:var(--r-md);padding:10px 14px;font-weight:600">' + esc(A.notice) + '</div>' : '');
   if (A.error) { app.innerHTML = head + '<div class="err">โหลดข้อมูลไม่ได้: ' + esc(A.error) + '</div></section>'; return; }
 
   var h = head + '<div class="grid2"><div class="field"><label for="clsFilter">ห้อง</label><select id="clsFilter">' +
@@ -673,23 +755,29 @@ function renderAdmin() {
   h += '<div class="stats">' + [['จำนวนนักเรียน', list.length + ' คน'], ['ร้อยละเฉลี่ย', avg(pcts).toFixed(1) + '%'], ['ร้อยละสูงสุด', Math.round(Math.max.apply(null, pcts)) + '%'], ['เล่น 2 รอบ', two + ' คน'], ['ความพึงพอใจเฉลี่ย', rates.length ? avg(rates).toFixed(2) + ' / 5' : '—']].map(function (c) {
     return '<div class="stat"><div class="sec" style="font-size:14px">' + c[0] + '</div><div class="v">' + c[1] + '</div></div>'; }).join('') + '</div>' +
     '<section class="card stack" style="gap:12px"><div class="row between"><b style="font-family:var(--font-display);font-size:18px">' + esc(A.cls) + ' · คะแนนรอบที่ดีที่สุด</b><button class="btn secondary" data-act="csv">ดาวน์โหลด CSV (Excel)</button></div>' +
-    '<div class="tablebox"><table><thead><tr><th class="n">เลขที่</th><th>ชื่อ - นามสกุล</th><th class="n">คะแนนสูงสุด</th><th>ร้อยละ</th><th class="n">ได้จากรอบที่</th><th class="n">เล่นแล้ว</th><th class="n">คำศัพท์</th><th class="n">ประโยค</th><th class="n">พึงพอใจ</th><th>เวลาส่ง</th><th><span class="sr">ลบคะแนน</span></th></tr></thead><tbody>' +
+    '<div class="tablebox"><table><thead><tr><th class="n">เลขที่</th><th>ชื่อ - นามสกุล</th><th class="n">คะแนนสูงสุด</th><th>ร้อยละ</th><th class="n">ได้จากรอบที่</th><th class="n">เล่นแล้ว</th><th class="n">คำศัพท์</th><th class="n">ประโยค</th><th class="n">พึงพอใจ</th><th>เวลาส่ง</th><th><span class="sr">แก้ไข / ลบคะแนน</span></th></tr></thead><tbody>' +
     list.map(function (x) {
       var r = x.best;
-      return '<tr><td class="n">' + r.student_no + '</td><td>' + esc(r.first_name + ' ' + r.last_name) + '</td>' + cellRound(r) +
+      return '<tr><td class="n">' + r.student_no + '</td><td>' + esc(r.first_name + ' ' + r.last_name) + (r.status === 'playing' ? ' <span class="pill" style="background:var(--amber-100);color:#6B4708" title="ออกจากเกมก่อนทำเสร็จ หรือยังเล่นอยู่">ทำไม่เสร็จ</span>' : '') + '</td>' + cellRound(r) +
         '<td class="n">' + (r.round_no || 1) + '</td><td class="n">' + x.played + '/' + MAX_ROUNDS + '</td>' +
         '<td class="n">' + r.vocab_correct + '</td><td class="n">' + r.sentence_correct + '</td><td class="n">' + (r.rating || '—') + '</td>' +
-        '<td>' + esc(fmtTime(r.created_at)) + '</td><td><button class="btn danger" data-act="askOne" data-no="' + r.student_no + '" data-name="' + esc(r.first_name + ' ' + r.last_name) + '">ลบคะแนน</button></td></tr>';
+        '<td>' + esc(fmtTime(r.created_at)) + '</td><td style="white-space:nowrap"><button class="btn danger" data-act="askEdit" data-no="' + r.student_no + '" style="color:var(--teal-700);border-color:var(--teal-200);margin-right:6px">แก้ไข</button><button class="btn danger" data-act="askOne" data-no="' + r.student_no + '" data-name="' + esc(r.first_name + ' ' + r.last_name) + '">ลบคะแนน</button></td></tr>';
     }).join('') + '</tbody></table></div>' +
-    '<span class="muted" style="font-size:14px">แสดงเฉพาะรอบที่ได้ร้อยละสูงสุดของแต่ละคน · นักเรียนเล่นได้สูงสุดคนละ ' + MAX_ROUNDS + ' รอบ (ข้อสอบชุดเดียว สุ่มลำดับข้อทุกรอบ) · คะแนนเต็ม ' + MAX_SCORE + ' ทั้งเล่นคนเดียวและเล่นเป็นทีม (ทีมได้คะแนนเท่ากันทุกคน) · คำศัพท์/ประโยค = จำนวนข้อที่ตอบถูก · “ลบคะแนน” ลบทุกรอบของนักเรียนคนนั้น ให้กลับมาทำแบบทดสอบใหม่ได้อีก ' + MAX_ROUNDS + ' รอบ</span></section>';
+    '<span class="muted" style="font-size:14px">แสดงเฉพาะรอบที่ได้ร้อยละสูงสุดของแต่ละคน · นักเรียนเล่นได้สูงสุดคนละ ' + MAX_ROUNDS + ' รอบ (ข้อสอบชุดเดียว สุ่มลำดับข้อทุกรอบ) · คะแนนเต็ม ' + MAX_SCORE + ' ทั้งเล่นคนเดียวและเล่นเป็นทีม (ทีมได้คะแนนเท่ากันทุกคน) · คำศัพท์/ประโยค = จำนวนข้อที่ตอบถูก · “ทำไม่เสร็จ” = ออกจากเกมก่อนกดส่งคะแนน (หรือยังเล่นอยู่) ระบบบันทึกคะแนนเท่าที่ทำได้และนับเป็น 1 รอบ · “ลบคะแนน” ลบทุกรอบของนักเรียนคนนั้น ให้กลับมาทำแบบทดสอบใหม่ได้อีก ' + MAX_ROUNDS + ' รอบ</span></section>';
   app.innerHTML = h;
 }
 
 var ADMIN_ACT = {
   reload: function () { A.notice = ''; loadScores(); },
   logout: function () { sb.auth.signOut().then(function () { A.session = null; A.rows = null; renderAdmin(); }); },
-  askOne: function (el) { A.notice = ''; A.confirm = { type: 'one', no: +el.dataset.no, name: el.dataset.name || '' }; renderAdmin(); window.scrollTo(0, 0); },
-  askAll: function () { A.notice = ''; A.confirm = { type: 'all' }; renderAdmin(); window.scrollTo(0, 0); },
+  askEdit: function (el) {
+    var no = +el.dataset.no, r = (A.rows || []).filter(function (x) { return x.class_room === A.cls && x.student_no === no; })[0];
+    if (!r) return;
+    A.notice = ''; A.confirm = null; A.editErr = ''; A.edit = { no: no, first_name: r.first_name, last_name: r.last_name }; renderAdmin(); window.scrollTo(0, 0);
+  },
+  cancelEdit: function () { A.edit = null; A.editErr = ''; renderAdmin(); },
+  askOne: function (el) { A.notice = ''; A.edit = null; A.confirm = { type: 'one', no: +el.dataset.no, name: el.dataset.name || '' }; renderAdmin(); window.scrollTo(0, 0); },
+  askAll: function () { A.notice = ''; A.edit = null; A.confirm = { type: 'all' }; renderAdmin(); window.scrollTo(0, 0); },
   cancelDel: function () { A.confirm = null; renderAdmin(); },
   doDel: function () {
     var c = A.confirm; if (!c || A.deleting) return;
@@ -707,9 +795,9 @@ var ADMIN_ACT = {
 
   csv: function () {
     var q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    var lines = [['ห้อง', 'เลขที่', 'ชื่อ', 'นามสกุล', 'คะแนนสูงสุด', 'คะแนนเต็ม', 'ร้อยละ', 'ได้จากรอบที่', 'จำนวนรอบที่เล่น', 'จำนวนผู้เล่นในกลุ่ม', 'คำศัพท์ถูก', 'ประโยคถูก', 'ความพึงพอใจ(5)', 'เวลาที่ใช้(นาที)', 'เวลาส่ง'].map(q).join(',')].concat(bestRows().map(function (x) {
+    var lines = [['ห้อง', 'เลขที่', 'ชื่อ', 'นามสกุล', 'สถานะ', 'คะแนนสูงสุด', 'คะแนนเต็ม', 'ร้อยละ', 'ได้จากรอบที่', 'จำนวนรอบที่เล่น', 'จำนวนผู้เล่นในกลุ่ม', 'คำศัพท์ถูก', 'ประโยคถูก', 'ความพึงพอใจ(5)', 'เวลาที่ใช้(นาที)', 'เวลาส่ง'].map(q).join(',')].concat(bestRows().map(function (x) {
       var r = x.best;
-      return [r.class_room, r.student_no, r.first_name, r.last_name, r.total_score, rowMax(r), rowPct(r).toFixed(1), r.round_no || 1, x.played, r.group_size || 1, r.vocab_correct, r.sentence_correct, r.rating || '', r.duration_sec ? (r.duration_sec / 60).toFixed(1) : '', fmtTime(r.created_at)].map(q).join(',');
+      return [r.class_room, r.student_no, r.first_name, r.last_name, r.status === 'playing' ? 'ทำไม่เสร็จ' : 'ทำเสร็จ', r.total_score, rowMax(r), rowPct(r).toFixed(1), r.round_no || 1, x.played, r.group_size || 1, r.vocab_correct, r.sentence_correct, r.rating || '', r.duration_sec ? (r.duration_sec / 60).toFixed(1) : '', fmtTime(r.created_at)].map(q).join(',');
     }));
     var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
