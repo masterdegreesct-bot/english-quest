@@ -122,7 +122,7 @@ header{background:var(--surface-card);box-shadow:var(--shadow-sm)}
 .banner{border-radius:var(--r-md);padding:12px 16px;background:var(--amber-100);color:#6B4708;font-size:14px}
 
 /* admin */
-.tablebox{overflow-x:auto;border-radius:var(--r-md);border:1px solid var(--border-subtle)}
+.tablebox{position:relative;overflow-x:auto;border-radius:var(--r-md);border:1px solid var(--border-subtle)}
 table{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border-subtle);white-space:nowrap}
 th{background:var(--surface-sunken);font-family:var(--font-display);font-weight:500;font-size:14px;color:var(--text-secondary)}
@@ -147,6 +147,11 @@ footer a{color:var(--text-muted)}
 .turn{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:var(--r-md);background:var(--surface-card);border-left:0;box-shadow:var(--shadow-sm);font-family:var(--font-display);font-size:17px;font-weight:600}
 .prow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-subtle)}
 .prow:last-child{border-bottom:0}
+.teamline{font-size:13px;color:var(--text-muted);white-space:normal;margin-top:2px}
+body.admin .wrap,body.admin .hd{max-width:1180px}
+body.admin th,body.admin td{padding:10px 8px}
+body.admin .btn.danger{padding:4px 10px}
+body.admin td .bar{width:56px}
 </style>
 </head>
 <body>
@@ -168,7 +173,7 @@ footer a{color:var(--text-muted)}
    ========================================================= */
 var SUPABASE_URL = 'https://kvsuupakgxckidkemhir.supabase.co';
 var SUPABASE_ANON_KEY = 'sb_publishable_lYIDprd4iO2RzQkxDUYrzA_q_Rv3lrz'; // publishable key เท่านั้น ห้ามใส่ secret key
-var APP_VERSION = 'v.2.9';
+var APP_VERSION = 'v.3.1';
 /* ล็อกอินครู: พิมพ์ชื่อผู้ใช้ + รหัสผ่าน แล้วแปลงเป็นบัญชี Supabase
    ชื่อผู้ใช้ X → อีเมล teacherX@example.com · รหัสผ่าน Y → eq-Y-quest (Supabase ต้องการรหัสอย่างน้อย 6 ตัว) */
 function adminEmail(u) { u = String(u).trim(); return u.indexOf('@') >= 0 ? u : 'teacher' + u + '@example.com'; }
@@ -477,6 +482,7 @@ function viewDone() {
 function render() {
   renderHeader();
   if (location.hash === '#admin') { renderAdmin(); return; }
+  document.body.classList.remove('admin');
   var v = { register: viewRegister, confirm: viewConfirm, warmup: viewWarmup, practice: viewPractice, submit: viewSubmit, done: viewDone }[S.screen];
   $('app').innerHTML = v ? v() : viewIntro();
 }
@@ -651,6 +657,29 @@ function viewRows() {
   return rows.sort(function (a, b) { return a.student_no - b.student_no || new Date(a.created_at) - new Date(b.created_at); });
 }
 /* แสดงเฉพาะรอบที่ดีที่สุดของแต่ละคน (ร้อยละสูงสุด ถ้าเท่ากันใช้คะแนนดิบ แล้วรอบแรก) */
+/* สมาชิกกลุ่ม: คนที่เล่นพร้อมกันถูกบันทึกในคำสั่งเดียวกัน จึงมีห้องและเวลาเริ่ม (created_at) ตรงกันทุกคน */
+function groupKey(r) { return r.class_room + '|' + r.created_at; }
+function groupMap() {
+  var m = {};
+  (A.rows || []).forEach(function (r) { (m[groupKey(r)] = m[groupKey(r)] || []).push(r); });
+  return m;
+}
+function partnersOf(r, gm) {
+  if ((r.group_size || 1) < 2) return [];
+  return (gm[groupKey(r)] || []).filter(function (x) { return x.id !== r.id; })
+    .sort(function (a, b) { return a.student_no - b.student_no; });
+}
+/* ข้อความ "เล่นกับใคร" ของทุกรอบของนักเรียนคนนี้ */
+function teamText(no, gm, html) {
+  var mine = viewRows().filter(function (r) { return r.student_no === no; }).sort(function (a, b) { return (a.round_no || 1) - (b.round_no || 1); });
+  var many = mine.length > 1;
+  return mine.map(function (r) {
+    var ps = partnersOf(r, gm);
+    var who = ps.length ? 'กับ ' + ps.map(function (p) { return 'เลขที่ ' + p.student_no + ' ' + p.first_name; }).join(', ') : ((r.group_size || 1) > 1 ? 'เป็นทีม ' + r.group_size + ' คน' : 'คนเดียว');
+    var t = (many ? 'รอบ ' + (r.round_no || 1) + ': ' : '') + who;
+    return html ? '<span>' + esc(t) + '</span>' : t;
+  }).join(html ? '<span class="sep"> · </span>' : ' | ');
+}
 function bestRows() {
   var by = {};
   viewRows().forEach(function (r) {
@@ -717,11 +746,12 @@ function confirmPanel() {
 }
 
 function fmtTime(iso) {
-  return new Date(iso).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 function renderAdmin() {
   renderHeader();
+  document.body.classList.add('admin');
   var app = $('app');
   if (!sb) {
     app.innerHTML = '<section class="card lg stack"><h1 style="font-size:28px">หน้าครู (Admin)</h1><div class="banner">ยังไม่ได้ตั้งค่า Supabase — ใส่ SUPABASE_URL และ SUPABASE_ANON_KEY ในไฟล์ index.html ก่อน</div><div><a class="btn secondary" href="#">กลับหน้าเกม</a></div></section>';
@@ -746,7 +776,7 @@ function renderAdmin() {
   var h = head + '<div class="grid2"><div class="field"><label for="clsFilter">ห้อง</label><select id="clsFilter">' +
     classes.map(function (c) { var cnt = {}; (A.rows || []).forEach(function (r) { if (r.class_room === c) cnt[r.student_no] = 1; }); return '<option value="' + esc(c) + '"' + (c === A.cls ? ' selected' : '') + '>' + esc(c) + ' (' + Object.keys(cnt).length + ' คน)</option>'; }).join('') +
     '</select></div></div></section>';
-  var list = bestRows();
+  var list = bestRows(), gm = groupMap();
   if (!list.length) { app.innerHTML = h + '<section class="card sec">ยังไม่มีนักเรียน ' + esc(A.cls) + ' ส่งคะแนน (ถ้ามีคนส่งแล้วแต่ไม่เห็น ตรวจว่าอีเมลนี้อยู่ในตาราง eq_admins)</section>'; return; }
 
   var pcts = list.map(function (x) { return rowPct(x.best); });
@@ -755,10 +785,10 @@ function renderAdmin() {
   h += '<div class="stats">' + [['จำนวนนักเรียน', list.length + ' คน'], ['ร้อยละเฉลี่ย', avg(pcts).toFixed(1) + '%'], ['ร้อยละสูงสุด', Math.round(Math.max.apply(null, pcts)) + '%'], ['เล่น 2 รอบ', two + ' คน'], ['ความพึงพอใจเฉลี่ย', rates.length ? avg(rates).toFixed(2) + ' / 5' : '—']].map(function (c) {
     return '<div class="stat"><div class="sec" style="font-size:14px">' + c[0] + '</div><div class="v">' + c[1] + '</div></div>'; }).join('') + '</div>' +
     '<section class="card stack" style="gap:12px"><div class="row between"><b style="font-family:var(--font-display);font-size:18px">' + esc(A.cls) + ' · คะแนนรอบที่ดีที่สุด</b><button class="btn secondary" data-act="csv">ดาวน์โหลด CSV (Excel)</button></div>' +
-    '<div class="tablebox"><table><thead><tr><th class="n">เลขที่</th><th>ชื่อ - นามสกุล</th><th class="n">คะแนนสูงสุด</th><th>ร้อยละ</th><th class="n">ได้จากรอบที่</th><th class="n">เล่นแล้ว</th><th class="n">คำศัพท์</th><th class="n">ประโยค</th><th class="n">พึงพอใจ</th><th>เวลาส่ง</th><th><span class="sr">แก้ไข / ลบคะแนน</span></th></tr></thead><tbody>' +
+    '<div class="tablebox"><table><thead><tr><th class="n">เลขที่</th><th>ชื่อ - นามสกุล</th><th class="n">คะแนนสูงสุด</th><th>ร้อยละ</th><th class="n">รอบที่ได้</th><th class="n">เล่นแล้ว</th><th class="n">คำศัพท์</th><th class="n">ประโยค</th><th class="n">พึงพอใจ</th><th>เวลาส่ง</th><th><span class="sr">แก้ไข / ลบคะแนน</span></th></tr></thead><tbody>' +
     list.map(function (x) {
       var r = x.best;
-      return '<tr><td class="n">' + r.student_no + '</td><td>' + esc(r.first_name + ' ' + r.last_name) + (r.status === 'playing' ? ' <span class="pill" style="background:var(--amber-100);color:#6B4708" title="ออกจากเกมก่อนทำเสร็จ หรือยังเล่นอยู่">ทำไม่เสร็จ</span>' : '') + '</td>' + cellRound(r) +
+      return '<tr><td class="n">' + r.student_no + '</td><td>' + esc(r.first_name + ' ' + r.last_name) + (r.status === 'playing' ? ' <span class="pill" style="background:var(--amber-100);color:#6B4708" title="ออกจากเกมก่อนทำเสร็จ หรือยังเล่นอยู่">ทำไม่เสร็จ</span>' : '') + '<div class="teamline">' + teamText(r.student_no, gm, true) + '</div></td>' + cellRound(r) +
         '<td class="n">' + (r.round_no || 1) + '</td><td class="n">' + x.played + '/' + MAX_ROUNDS + '</td>' +
         '<td class="n">' + r.vocab_correct + '</td><td class="n">' + r.sentence_correct + '</td><td class="n">' + (r.rating || '—') + '</td>' +
         '<td>' + esc(fmtTime(r.created_at)) + '</td><td style="white-space:nowrap"><button class="btn danger" data-act="askEdit" data-no="' + r.student_no + '" style="color:var(--teal-700);border-color:var(--teal-200);margin-right:6px">แก้ไข</button><button class="btn danger" data-act="askOne" data-no="' + r.student_no + '" data-name="' + esc(r.first_name + ' ' + r.last_name) + '">ลบคะแนน</button></td></tr>';
@@ -795,9 +825,10 @@ var ADMIN_ACT = {
 
   csv: function () {
     var q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    var lines = [['ห้อง', 'เลขที่', 'ชื่อ', 'นามสกุล', 'สถานะ', 'คะแนนสูงสุด', 'คะแนนเต็ม', 'ร้อยละ', 'ได้จากรอบที่', 'จำนวนรอบที่เล่น', 'จำนวนผู้เล่นในกลุ่ม', 'คำศัพท์ถูก', 'ประโยคถูก', 'ความพึงพอใจ(5)', 'เวลาที่ใช้(นาที)', 'เวลาส่ง'].map(q).join(',')].concat(bestRows().map(function (x) {
+    var gm = groupMap();
+    var lines = [['ห้อง', 'เลขที่', 'ชื่อ', 'นามสกุล', 'สถานะ', 'คะแนนสูงสุด', 'คะแนนเต็ม', 'ร้อยละ', 'ได้จากรอบที่', 'จำนวนรอบที่เล่น', 'จำนวนผู้เล่นในกลุ่ม', 'เล่นกับ', 'คำศัพท์ถูก', 'ประโยคถูก', 'ความพึงพอใจ(5)', 'เวลาที่ใช้(นาที)', 'เวลาส่ง'].map(q).join(',')].concat(bestRows().map(function (x) {
       var r = x.best;
-      return [r.class_room, r.student_no, r.first_name, r.last_name, r.status === 'playing' ? 'ทำไม่เสร็จ' : 'ทำเสร็จ', r.total_score, rowMax(r), rowPct(r).toFixed(1), r.round_no || 1, x.played, r.group_size || 1, r.vocab_correct, r.sentence_correct, r.rating || '', r.duration_sec ? (r.duration_sec / 60).toFixed(1) : '', fmtTime(r.created_at)].map(q).join(',');
+      return [r.class_room, r.student_no, r.first_name, r.last_name, r.status === 'playing' ? 'ทำไม่เสร็จ' : 'ทำเสร็จ', r.total_score, rowMax(r), rowPct(r).toFixed(1), r.round_no || 1, x.played, r.group_size || 1, teamText(r.student_no, gm, false), r.vocab_correct, r.sentence_correct, r.rating || '', r.duration_sec ? (r.duration_sec / 60).toFixed(1) : '', fmtTime(r.created_at)].map(q).join(',');
     }));
     var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
